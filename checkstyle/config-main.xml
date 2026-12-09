@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE module PUBLIC
+    "-//Puppy Crawl//DTD Check Configuration 1.3//EN"
+    "http://www.puppycrawl.com/dtds/configuration_1_3.dtd">
+
+<module name="Checker">
+
+  <!-- =========================================================================== -->
+  <!-- SUPPRESSIONS (File-Path based rules)                                        -->
+  <!-- =========================================================================== -->
+
+  <!-- No Javadoc requirement for tests -->
+  <module name="SuppressionSingleFilter">
+    <property name="checks" value=".*Javadoc.*"/>
+    <property name="files" value=".*[\\/]src[\\/](test|integrationTest)[\\/].*"/>
+  </module>
+
+  <module name="TreeWalker">
+
+    <!-- =========================================================================== -->
+    <!-- JAVADOC FORMATTING                                                          -->
+    <!-- =========================================================================== -->
+
+    <!-- Checks that Javadoc block tags appear only at the beginning of the line. -->
+    <module name="JavadocBlockTagLocation"/>
+
+    <!-- Checks that all Javadoc comments start from the second line. -->
+    <module name="JavadocContentLocationCheck"/>
+
+    <!-- Checks that each line in Javadoc has leading asterisks. -->
+    <module name="JavadocMissingLeadingAsterisk"/>
+
+    <!-- Checks that each non-empty line in Javadoc has whitespace after leading asterisk. -->
+    <module name="JavadocMissingWhitespaceAfterAsterisk"/>
+
+    <!-- Checks that for block tags, indentation of continuation lines is at least 4 spaces. -->
+    <module name="JavadocTagContinuationIndentation"/>
+    <module name="InvalidJavadocPosition"/>
+
+    <!-- All public classes/interfaces must be documented -->
+    <module name="MissingJavadocType">
+      <property name="scope" value="public"/>
+    </module>
+    <module name="JavadocType">
+      <property name="allowMissingParamTags" value="true"/>
+    </module>
+
+    <!-- Public methods must have Javadoc (excluding getters/setters/main) -->
+    <module name="MissingJavadocMethodCheck">
+      <property name="scope" value="public"/>
+      <property name="minLineCount" value="1"/>
+      <property name="allowMissingPropertyJavadoc" value="true"/>
+      <property name="ignoreMethodNamesRegex" value="^(set.*|get.*|is.*|main)$"/>
+      <property name="tokens" value="METHOD_DEF, ANNOTATION_FIELD_DEF"/>
+    </module>
+
+    <!-- Enforce documentation of input parameters and return values -->
+    <module name="JavadocMethod">
+      <property name="accessModifiers" value="public"/>
+      <property name="tokens" value="METHOD_DEF"/>
+      <property name="allowMissingParamTags" value="false"/>
+      <property name="allowMissingReturnTag" value="false"/>
+    </module>
+
+    <!-- =========================================================================== -->
+    <!-- NAMING CONVENTIONS                                                          -->
+    <!-- =========================================================================== -->
+
+    <!-- Standard camelCase naming rule for production code -->
+    <module name="MethodName">
+      <property name="id" value="productionMethodNaming"/>
+      <property name="format" value="^[a-z][a-zA-Z0-9]*$"/>
+      <message key="name.invalidPattern"
+               value="Production method name ''{0}'' must follow standard camelCase."/>
+    </module>
+
+    <!-- testWhen[methodName]Given[stateUnderTest]Then[expectedBehavior]() naming pattern for test code -->
+    <module name="MethodName">
+      <property name="id" value="testMethodNaming"/>
+      <property name="format" value="^(testWhen[A-z][a-zA-Z0-9]*Given[A-z][a-zA-Z0-9]+Then[A-z][a-zA-Z0-9]+)$"/>
+      <message key="name.invalidPattern"
+               value="Test method name ''{0}'' must follow the Method-State-Behavior pattern testWhen[methodName]Given[stateUnderTest]Then[expectedBehavior]()."/>
+    </module>
+
+    <module name="SuppressionXpathSingleFilter">
+      <property name="id" value="testMethodNaming"/>
+      <property name="query"
+                value="//METHOD_DEF[not(MODIFIERS/ANNOTATION[.//IDENT[@text='Test' or @text='Theory' or @text='ParameterizedTest' or @text='RepeatedTest' or @text='TestFactory' or @text='TestTemplate']])]/IDENT"/>
+    </module>
+  </module>
+</module>

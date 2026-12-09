@@ -1,0 +1,87 @@
+on:
+  workflow_call:
+    secrets:
+      GRADLE_ENCRYPTION_KEY:
+        required: true
+
+jobs:
+  build-push-sign-main:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Required for identity challenge with sigstore/fulcio
+      packages: write
+    env:
+      PACKAGE_NAME: ris-pdf
+      IMAGE_NAME: ${{ github.repository }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          load: false
+          platforms: linux/amd64
+          tags: |
+            ghcr.io/${{ env.IMAGE_NAME }}
+            ghcr.io/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          sbom: true
+          provenance: true
+
+      - name: Trivy Scan and Summary
+        uses: ./.github/actions/trivy-scan-summary
+        with:
+          image-ref: ghcr.io/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          package-name: ${{ env.PACKAGE_NAME }}
+
+      - name: Generate cosign vulnerability scan record
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SKIP_DB_UPDATE: true
+          TRIVY_SKIP_JAVA_DB_UPDATE: true
+          TRIVY_CACHE_DIR: ${{ github.workspace }}/.cache/trivy
+        with:
+          image-ref: ghcr.io/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          format: "cosign-vuln"
+          output: "${{ env.PACKAGE_NAME }}-vulnerabilities.json"
+          severity: HIGH,CRITICAL
+          skip-setup-trivy: true
+          exit-code: 1
+
+      - name: Upload cosign vulnerability scan record
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: "${{ env.PACKAGE_NAME }}-vulnerabilities.json"
+          retention-days: 3
+          path: "${{ env.PACKAGE_NAME }}-vulnerabilities.json"
+          if-no-files-found: error
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign the published Docker image
+        run: cosign sign --yes ghcr.io/${{ env.IMAGE_NAME }}:${{ github.sha }}
+
+      - name: Cleanup previous vulnerability attestations
+        uses: digitalservicebund/cleanup-vulnerability-attestations@b96c0e1f0e665320846a4b26d38e33843873a9d6 # v1.1.0
+        with:
+          image-name: ${{ env.IMAGE_NAME }}
+          image-tag: ${{ github.sha }}
+
+      - name: Attest the vulnerability scan
+        run: cosign attest --yes --replace --predicate ${{ env.PACKAGE_NAME }}-vulnerabilities.json --type vuln ghcr.io/${{ env.IMAGE_NAME }}:${{ github.sha }}

@@ -1,0 +1,78 @@
+on:
+  workflow_call:
+    secrets:
+      REPORTS_BUCKET_ACCESS_KEY_ID:
+        required: true
+      REPORTS_BUCKET_SECRET_ACCESS_KEY:
+        required: true
+      SLACK_BOT_TOKEN:
+        required: true
+    inputs:
+      SLACK_CHANNEL_ID:
+        type: string
+        required: true
+
+jobs:
+  push-reports-to-ris-reports:
+    runs-on: ubuntu-latest
+    steps:
+      ## ADRs
+      - name: Download ADRs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: adr-list
+          path: tmp/adr-source
+      - name: Add ADRs to report
+        uses: digitalservicebund/add-ris-report@2e053ee44858cb9d29768c419190db30a234d744 # v3.0.2
+        with:
+          filePath: tmp/adr-source
+          destinationDir: adr/ris-pdf
+          reportIsDirectory: true
+          keepAllVersions: false
+          BUCKET_ACCESS_KEY_ID: ${{ secrets.REPORTS_BUCKET_ACCESS_KEY_ID }}
+          BUCKET_SECRET_ACCESS_KEY: ${{ secrets.REPORTS_BUCKET_SECRET_ACCESS_KEY }}
+
+      ## Allure test report
+      - name: Download artifact allure report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: allure-report
+          path: tmp/allure-report/
+      - name: Add allure report for push
+        uses: digitalservicebund/add-ris-report@2e053ee44858cb9d29768c419190db30a234d744 # v3.0.2
+        with:
+          filePath: tmp/allure-report
+          destinationDir: test-reports/ris-pdf/allure-tests
+          reportIsDirectory: true
+          keepAllVersions: false
+          BUCKET_ACCESS_KEY_ID: ${{ secrets.REPORTS_BUCKET_ACCESS_KEY_ID }}
+          BUCKET_SECRET_ACCESS_KEY: ${{ secrets.REPORTS_BUCKET_SECRET_ACCESS_KEY }}
+
+      ## License report
+      - name: Download artifact license report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: license-report
+          path: tmp/license-report/
+      - name: Add license report for push
+        uses: digitalservicebund/add-ris-report@2e053ee44858cb9d29768c419190db30a234d744 # v3.0.2
+        with:
+          filePath: tmp/license-report/index.html
+          destinationDir: licence-reports/backend/ris-pdf
+          BUCKET_ACCESS_KEY_ID: ${{ secrets.REPORTS_BUCKET_ACCESS_KEY_ID }}
+          BUCKET_SECRET_ACCESS_KEY: ${{ secrets.REPORTS_BUCKET_SECRET_ACCESS_KEY }}
+
+      ## Code documentation
+      - name: Download code documentation
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: code-documentation
+          path: tmp/code-documentation/
+      - name: Add code documentation for push
+        uses: digitalservicebund/add-ris-report@2e053ee44858cb9d29768c419190db30a234d744 # v3.0.2
+        with:
+          filePath: tmp/code-documentation
+          destinationDir: code-documentation/backend/ris-pdf
+          reportIsDirectory: true
+          BUCKET_ACCESS_KEY_ID: ${{ secrets.REPORTS_BUCKET_ACCESS_KEY_ID }}
+          BUCKET_SECRET_ACCESS_KEY: ${{ secrets.REPORTS_BUCKET_SECRET_ACCESS_KEY }}

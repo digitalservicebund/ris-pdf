@@ -1,0 +1,55 @@
+on:
+  workflow_call:
+
+jobs:
+  security-scan-with-trivy-fs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Restore Trivy Cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 #v6.1.0
+        with:
+          path: ${{ github.workspace }}/.cache/trivy
+          # We intentionally use run_id to mismatch the date-based cache key.
+          # This forces a fallback to 'restore-keys', ensuring we always load the latest DB.
+          key: cache-trivy-${{ github.run_id }}
+          restore-keys: cache-trivy-
+
+      # The first call to the action will invoke setup-trivy and install trivy
+      # open source security scanner, cf. https://trivy.dev/
+      - name: Run Trivy vulnerability scanner in fs (file-system) mode
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SKIP_DB_UPDATE: true
+          TRIVY_SKIP_JAVA_DB_UPDATE: true
+          TRIVY_CACHE_DIR: ${{ github.workspace }}/.cache/trivy
+        with:
+          scan-type: "fs"
+          format: "sarif"
+          output: "trivy-fs-results.sarif"
+          scan-ref: .
+          exit-code: 0
+
+      - name: Upload trivy fs scan sarif report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-fs-results.sarif
+          retention-days: 3
+          path: trivy-fs-results.sarif
+
+      - name: Fail build on High/Criticial Vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SKIP_DB_UPDATE: true
+          TRIVY_SKIP_JAVA_DB_UPDATE: true
+          TRIVY_CACHE_DIR: ${{ github.workspace }}/.cache/trivy
+        with:
+          scan-type: "fs"
+          format: table
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: 1
+          # On a subsequent call to the action we know trivy is already installed so can skip this
+          skip-setup-trivy: true

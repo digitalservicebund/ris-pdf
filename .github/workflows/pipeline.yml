@@ -1,0 +1,134 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+  pull_request:
+    paths-ignore:
+      - "**/*.md"
+  # Allow to run this workflow manually
+  workflow_dispatch:
+
+jobs:
+  security-jobs:
+    uses: ./.github/workflows/security-jobs.yml
+    permissions:
+      contents: read
+      security-events: write # trivy scan needs this
+
+  checks-and-reports:
+    uses: ./.github/workflows/checks-and-reports.yml
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+      REPORTS_BUCKET_ACCESS_KEY_ID: ${{ secrets.REPORTS_BUCKET_ACCESS_KEY_ID }}
+      REPORTS_BUCKET_SECRET_ACCESS_KEY: ${{ secrets.REPORTS_BUCKET_SECRET_ACCESS_KEY }}
+
+  build-and-scan-pr:
+    uses: ./.github/workflows/build-and-scan-pr.yml
+    if: github.ref != 'refs/heads/main'
+    secrets:
+      GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
+  build-push-sign-main:
+    uses: ./.github/workflows/build-push-sign-main.yml
+    if: github.ref == 'refs/heads/main'
+    needs:
+      - security-jobs
+      - checks-and-reports
+    secrets:
+      GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+
+  push-reports-to-ris-reports:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    needs:
+      - checks-and-reports
+    uses: ./.github/workflows/push-reports-to-ris-reports.yml
+    with:
+      SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
+    secrets:
+      REPORTS_BUCKET_ACCESS_KEY_ID: ${{ secrets.REPORTS_BUCKET_ACCESS_KEY_ID }}
+      REPORTS_BUCKET_SECRET_ACCESS_KEY: ${{ secrets.REPORTS_BUCKET_SECRET_ACCESS_KEY }}
+      SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+
+  dependabot-auto-merge:
+    if: ${{ github.actor == 'dependabot[bot]' && github.ref != 'refs/heads/main' }}
+    needs:
+      - security-jobs
+      - checks-and-reports
+    uses: ./.github/workflows/dependabot-auto-merge.yml
+    permissions:
+      contents: write
+      pull-requests: write
+    secrets:
+      AUTO_MERGE_NEURIS_APP_APP_ID: ${{ secrets.AUTO_MERGE_NEURIS_APP_APP_ID }}
+      AUTO_MERGE_NEURIS_APP_PRIVATE_KEY: ${{ secrets.AUTO_MERGE_NEURIS_APP_PRIVATE_KEY }}
+
+  deploy-staging:
+    if: github.ref == 'refs/heads/main'
+    needs:
+      - security-jobs
+      - checks-and-reports
+      - build-push-sign-main
+    uses: ./.github/workflows/deploy-job.yml
+    permissions:
+      id-token: write
+    secrets:
+      GITOPS_NEURIS_APP_ID: ${{ secrets.GITOPS_NEURIS_APP_ID }}
+      GITOPS_NEURIS_APP_PRIVATE_KEY: ${{ secrets.GITOPS_NEURIS_APP_PRIVATE_KEY }}
+      ARGOCD_AUTH_TOKEN: ${{ secrets.ARGOCD_AUTH_TOKEN }}
+      ARGOCD_SERVER_STACKIT: ${{ secrets.ARGOCD_SERVER_STACKIT }}
+      METRICS_DEPLOYMENT_WEBHOOK_URL: ${{ secrets.METRICS_DEPLOYMENT_WEBHOOK_URL }}
+      METRICS_WEBHOOK_TOKEN: ${{ secrets.METRICS_WEBHOOK_TOKEN }}
+    with:
+      environment: staging
+      container-image-version: ${{ github.sha }}
+
+  deploy-production:
+     if: github.ref == 'refs/heads/main'
+     needs:
+       - deploy-staging
+     uses: ./.github/workflows/deploy-job.yml
+     permissions:
+       id-token: write
+     secrets:
+       GITOPS_NEURIS_APP_ID: ${{ secrets.GITOPS_NEURIS_APP_ID }}
+       GITOPS_NEURIS_APP_PRIVATE_KEY: ${{ secrets.GITOPS_NEURIS_APP_PRIVATE_KEY }}
+       ARGOCD_AUTH_TOKEN: ${{ secrets.ARGOCD_AUTH_TOKEN }}
+       ARGOCD_SERVER_STACKIT: ${{ secrets.ARGOCD_SERVER_STACKIT }}
+       METRICS_DEPLOYMENT_WEBHOOK_URL: ${{ secrets.METRICS_DEPLOYMENT_WEBHOOK_URL }}
+       METRICS_WEBHOOK_TOKEN: ${{ secrets.METRICS_WEBHOOK_TOKEN }}
+     with:
+       environment: production
+       environment-github: production
+       container-image-version: ${{ github.sha }}
+
+  notify-slack-on-failure:
+    runs-on: ubuntu-latest
+    needs:
+      - security-jobs
+      - checks-and-reports
+      - build-and-scan-pr
+      - build-push-sign-main
+      - push-reports-to-ris-reports
+      - dependabot-auto-merge
+      - deploy-staging
+      - deploy-production
+    if: ${{ always() && contains(needs.*.result, 'failure') && github.ref == 'refs/heads/main' }}
+    steps:
+      - name: Build list of failed jobs
+        id: failed-jobs
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          failed_jobs=$(echo "$NEEDS_JSON" | jq -r 'to_entries | map(select(.value.result == "failure") | .key) | join(", ")')
+          echo "list=$failed_jobs" >> "$GITHUB_OUTPUT"
+
+      - name: Send failure to Slack
+        uses: digitalservicebund/notify-on-failure-gha@b8fdda76a38fa8e94cf623ebdd03e4570bc4ceb0 #v1.9.0
+        with:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
+          GITHUB_JOB_NAME: ${{ steps.failed-jobs.outputs.list }}

@@ -1,0 +1,54 @@
+name: "Trivy Scan and Summary"
+description: "Runs Trivy to generate a human-readable report and publishes it to the GitHub Step Summary."
+
+inputs:
+  image-ref:
+    description: "The reference of the Docker image to scan"
+    required: true
+  package-name:
+    description: "The name of the package (used for output file naming)"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Restore Trivy Cache
+      uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 #v5.1.0
+      with:
+        path: ${{ github.workspace }}/.cache/trivy
+        # We intentionally use run_id to mismatch the date-based cache key.
+        # This forces a fallback to 'restore-keys', ensuring we always load the latest DB.
+        key: cache-trivy-${{ github.run_id }}
+        restore-keys: cache-trivy-
+
+    - name: Generate human-readable vulnerability scan report
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      env:
+        TRIVY_SKIP_DB_UPDATE: true
+        TRIVY_SKIP_JAVA_DB_UPDATE: true
+        TRIVY_CACHE_DIR: ${{ github.workspace }}/.cache/trivy
+      with:
+        image-ref: ${{ inputs.image-ref }}
+        format: "table"
+        output: "${{ inputs.package-name }}-vulnerabilities.txt"
+        severity: HIGH,CRITICAL
+        exit-code: 0
+
+    - name: Publish Trivy Output to Summary
+      shell: bash
+      run: |
+        if [[ -s ${{ inputs.package-name }}-vulnerabilities.txt ]]; then
+          # Print trivy result in Github Actions log
+          cat ${{ inputs.package-name }}-vulnerabilities.txt
+          
+          # Output for Github Step Summary
+          {
+            echo "### Security Output"
+            echo "<details><summary>Click to expand</summary>"
+            echo ""
+            echo '```terraform'
+            cat ${{ inputs.package-name }}-vulnerabilities.txt
+            echo '```'
+            echo "</details>"
+          } >> $GITHUB_STEP_SUMMARY
+        fi

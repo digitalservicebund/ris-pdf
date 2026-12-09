@@ -1,0 +1,70 @@
+[versions]
+springBoot = "4.2.0"
+spotless = "8.12.0"
+licenseReport = "3.1.6"
+sonarqube = "7.6.0.18749"
+lombok = "9.8.3"
+mockito = "5.25.0"
+testcontainers = "2.0.5"
+archunit = "1.5.1"
+saxon = "13.1"
+s3 = "2.60.0"
+s3mock-testcontainers = "5.2.3"
+zip4j = "2.11.6"
+allure="3.2.0"
+allure-plugin="4.3.1"
+spring-cloud-starter-kubernetes-client-config = "5.1.0"
+jackson = "2.23.0"
+guava = "33.8.0-jre"
+boundycastle = "1.87"
+
+[libraries]
+spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "springBoot" }
+
+spring-boot-starter = { module = "org.springframework.boot:spring-boot-starter" }
+spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }
+spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
+spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
+
+spring-cloud-starter-kubernetes-client-config = { module = "org.springframework.cloud:spring-cloud-starter-kubernetes-client-config", version.ref = "spring-cloud-starter-kubernetes-client-config" }
+
+s3 = { module = "software.amazon.awssdk:s3", version.ref = "s3" }
+netty-nio-client = { module = "software.amazon.awssdk:netty-nio-client", version.ref = "s3"}
+apache-client = { module = "software.amazon.awssdk:apache-client", version.ref = "s3" }
+s3mock-testcontainers = { module = "com.adobe.testing:s3mock-testcontainers", version.ref = "s3mock-testcontainers" }
+zip4j = { module = "net.lingala.zip4j:zip4j", version.ref = "zip4j" }
+saxon = { module = "net.sf.saxon:Saxon-HE", version.ref = "saxon" }
+
+testcontainers-bom = { module = "org.testcontainers:testcontainers-bom", version.ref = "testcontainers" }
+testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-junit-jupiter" }
+
+logback-classic = { module = "ch.qos.logback:logback-classic" }
+mockito = { module = "org.mockito:mockito-core", version.ref = "mockito" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
+
+allure-bom = { module = "io.qameta.allure:allure-bom", version.ref = "allure"}
+allure-jupiter = { module = "io.qameta.allure:allure-jupiter", version.ref = "allure"}
+allure-assertj = { module = "io.qameta.allure:allure-assertj", version.ref = "allure"}
+
+xmlunit-assertj3 = { module = "org.xmlunit:xmlunit-assertj3", version = "xmlunit"}
+
+# CVE-2026-89407
+jackson-core = { module = "com.fasterxml.jackson.core:jackson-core", version.ref = "jackson" }
+jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson" }
+
+# CVE-2026-102554
+guava = { module = "com.google.guava:guava", version.ref = "guava"}
+
+# CVE-2026-5588
+boundycastle = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref="boundycastle"}
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+license-report = { id = "com.github.jk1.dependency-license-report", version.ref = "licenseReport" }
+sonarqube = { id = "org.sonarqube", version.ref = "sonarqube" }
+lombok = { id = "io.freefair.lombok", version.ref = "lombok" }
+test-allure = { id = "io.qameta.allure", version.ref = "allure-plugin"}

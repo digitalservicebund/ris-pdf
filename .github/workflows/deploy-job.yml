@@ -1,0 +1,60 @@
+on:
+  workflow_call:
+    inputs:
+      container-image-version:
+        description: 'The version/SHA of the container image to deploy'
+        required: true
+        type: string
+      environment:
+        description: 'The deployment environment (e.g., staging, uat, prod)'
+        required: true
+        type: string
+      environment-github:
+        description: 'Specific GitHub Environment name (if different from environment)'
+        required: false
+        type: string
+    secrets:
+      GITOPS_NEURIS_APP_ID:
+        required: true
+      GITOPS_NEURIS_APP_PRIVATE_KEY:
+        required: true
+      ARGOCD_AUTH_TOKEN:
+        required: true
+      ARGOCD_SERVER_STACKIT:
+        required: true
+      METRICS_DEPLOYMENT_WEBHOOK_URL:
+        required: true
+      METRICS_WEBHOOK_TOKEN:
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy
+      cancel-in-progress: true
+    environment: ${{ inputs.environment-github || inputs.environment }}
+    permissions:
+      id-token: write
+    steps:
+      - uses: chainguard-dev/actions/setup-gitsign@c66754a60e304cf975e46082140547262fbe76f4
+      - name: Deploy latest container image
+        uses: digitalservicebund/argocd-deploy@6033da861398e0d7fcffe1b195f8d58f10b62c4e #v1.0.0
+        with:
+          environment: ${{ inputs.environment }}
+          version: ${{ inputs.container-image-version }}
+          deploying_repo: ris-pdf
+          infra_repo: ris-pdf-infra
+          github_app_id: ${{ secrets.GITOPS_NEURIS_APP_ID }}
+          github_app_private_key: ${{ secrets.GITOPS_NEURIS_APP_PRIVATE_KEY }}
+          app: ris-pdf-${{ inputs.environment-github || inputs.environment }}
+          argocd_auth_token: ${{ secrets.ARGOCD_AUTH_TOKEN }}
+          argocd_server: ${{ secrets.ARGOCD_SERVER_STACKIT }}
+          wait_for_healthy_app: false
+      - name: Track deploy
+        uses: digitalservicebund/track-deployment@e5d2262c109590c7af668dd176ae848566500004 # v1.3.0
+        with:
+          project: ris-pdf
+          environment: ${{ inputs.environment-github }}
+          metrics_deployment_webhook_url: ${{ secrets.METRICS_DEPLOYMENT_WEBHOOK_URL }}
+          metrics_webhook_token: ${{ secrets.METRICS_WEBHOOK_TOKEN }}

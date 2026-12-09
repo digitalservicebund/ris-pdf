@@ -1,0 +1,22 @@
+name: "Set up build environment"
+description: "Sets up JDK + Gradle with shared caching. Requires actions/checkout to have already run in the calling job."
+
+inputs:
+  gradle-encryption-key:
+    description: "Gradle configuration cache encryption key"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up JDK
+      uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95 # v5.6.0
+      with:
+        java-version: "26"
+        distribution: "temurin"
+
+    - name: Setup Gradle
+      uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
+      with:
+        cache-encryption-key: ${{ inputs.gradle-encryption-key }}
+        cache-provider: basic

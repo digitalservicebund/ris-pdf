@@ -1,0 +1,68 @@
+{
+  "allowedLicenses": [
+    {
+      "moduleLicense": "Apache License, Version 2.0"
+    },
+    {
+      "moduleLicense": "MIT License"
+    },
+    {
+      "moduleLicense": "MIT-0"
+    },
+    {
+      "moduleLicense": "Eclipse Public License - v 2.0"
+    },
+    {
+      "moduleLicense": "Eclipse Public License - v 1.0"
+    },
+    {
+      "moduleLicense": "Creative Commons Legal Code"
+    },
+    {
+      "moduleLicense": "GNU LESSER GENERAL PUBLIC LICENSE, Version 2.1"
+    },
+    {
+      "moduleLicense": "The BSD License"
+    },
+    {
+      "moduleLicense": "The 2-Clause BSD License"
+    },
+    {
+      "moduleLicense": "The 3-Clause BSD License"
+    },
+    {
+      "moduleLicense": "BSD Software License, 2-clause version"
+    },
+    {
+      "moduleLicense": "Bouncy Castle Licence"
+    },
+    {
+      "moduleLicense": "CDDL + GPLv2 with classpath exception"
+    },
+    {
+      "moduleLicense": null,
+      "moduleName": "com.fasterxml.jackson:jackson-bom"
+    },
+    {
+      "moduleLicense": null,
+      "moduleName": "org.testcontainers:testcontainers-bom"
+    },
+    {
+      "moduleLicense": null,
+      "moduleVersion": "3.6.0",
+      "moduleName": "com.squareup.okio:okio"
+    },
+    {
+      "moduleLicense": null,
+      "moduleName": "org.jetbrains.kotlin:kotlin-stdlib-common"
+    },
+    {
+      "moduleName": "net.sf.saxon:Saxon-HE",
+      "moduleLicense": "Mozilla Public License, Version 2.0"
+    },
+    {
+      "moduleLicense": null,
+      "moduleName": "de.bund.digitalservice:ris-html-transformation"
+    }
+  ]
+}

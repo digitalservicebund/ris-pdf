@@ -1,0 +1,15 @@
+commit-msg:
+  commands:
+    lint-commit-msg:
+      run: npx --yes commitlint --edit
+pre-commit:
+  commands:
+    format:
+      tags: style
+      run: ./gradlew spotlessApply -DspotlessFiles=$(echo {staged_files} | sed 's/ /,/g') && git add {staged_files}
+pre-push:
+  parallel: true
+  commands:
+    licenses-audit:
+      tags: licenses audit
+      run: ./gradlew checkLicense --no-parallel

@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: ris-pdf
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  structured:
+    format:
+      console: logstash
+
+---
+spring:
+  config:
+    import: "optional:kubernetes:,configtree:/etc/secrets/*/"
+    activate:
+      on-cloud-platform: kubernetes
+  cloud:
+    kubernetes:
+      config:
+        enabled: true
+        fail-fast: true
+        sources:
+          - name: ris-pdf-spring-config
+
+---
+spring:
+  config:
+    import: "optional:file:.env[.properties]"
+    activate:
+      on-cloud-platform: none
