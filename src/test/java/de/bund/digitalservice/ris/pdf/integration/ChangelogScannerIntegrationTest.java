@@ -23,6 +23,7 @@ class ChangelogScannerIntegrationTest extends BaseIntegrationTest {
   private static final String C1 = "V1/changelogs/2026-10-20T04:00:00Z.json";
   private static final String C2 = "V1/changelogs/2026-10-20T05:00:00Z.json";
   private static final String C3 = "V1/changelogs/2026-10-20T06:00:00Z.json";
+  private static final String PDF_CHANGELOG = "V1/changelogs/2026-10-20T07:00:00Z-pdf.json";
 
   @Autowired private ChangelogScanner scanner;
   @Autowired private BucketStateService bucketState;
@@ -35,20 +36,20 @@ class ChangelogScannerIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenScanGivenNoCheckpointThenAllChangelogsAreProcessedAndPdfChangelogsIgnored() {
+  void testWhenScanGivenNoCheckpointThenAllChangelogsAreProcessedButOnlyCanonicalDocumentsQueued() {
     putObject(C1, "{\"changed\":[\"V1/A/A.xml\",\"V1/A/image.png\"],\"deleted\":[\"V1/D/D.xml\"]}");
     putObject(C2, "{\"changed\":[\"V1/B/B.xml\"]}");
-    putObject("V1/changelogs/2026-10-20T07:00:00Z-pdf.json", "{\"changed\":[\"V1/P/P.pdf\"]}");
+    putObject(PDF_CHANGELOG, "{\"changed\":[\"V1/P/P.pdf\"]}");
 
     scanner.scan(bucket);
 
     assertThat(queuedSources()).containsExactly("V1/A/A.xml", "V1/B/B.xml");
-    assertThat(bucketState.checkpoint(bucket)).contains(C2);
+    assertThat(bucketState.checkpoint(bucket)).contains(PDF_CHANGELOG);
   }
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenScanGivenCheckpointThenOnlyNewerChangelogsAreProcessed() {
+  void testWhenScanGivenCheckpointThenOnlyLaterS3KeysAreProcessed() {
     putObject(C1, "{\"changed\":[\"V1/A/A.xml\"]}");
     putObject(C2, "{\"changed\":[\"V1/B/B.xml\"]}");
     bucketState.advanceCheckpoint(bucket, C1);
@@ -60,7 +61,7 @@ class ChangelogScannerIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenScanGivenChangeAllThenWholeBucketIsQueuedAndCheckpointJumpsToNewest() {
+  void testWhenScanGivenChangeAllThenWholeBucketIsQueuedAndCheckpointJumpsToLastSnapshotKey() {
     putObject("V1/A/A.xml", "<a/>");
     putObject("V1/A/A.pdf", "pdf");
     putObject("V1/B/B.xml", "<b/>");

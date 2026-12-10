@@ -13,7 +13,7 @@ import org.springframework.validation.annotation.Validated;
  * Externalized configuration of the PDF service.
  *
  * @param buckets bucket per document type; only configured document types are processed
- * @param changelogPollInterval delay between input changelog scans
+ * @param changelogPollInterval delay between changelog scans
  * @param workerCount number of parallel PDF workers
  * @param weasyPrint WeasyPrint client settings
  * @param maxRetries retries after the first attempt

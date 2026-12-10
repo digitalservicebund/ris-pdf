@@ -23,8 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ChangelogReaderTest {
 
-  private static final ChangelogKey KEY =
-      ChangelogKey.parse("V1/changelogs/2026-10-20T04:40:59Z.json").orElseThrow();
+  private static final String KEY = "V1/changelogs/2026-10-20T04:40:59Z.json";
 
   @Mock private PublicationStorageFactory storageFactory;
   @Mock private PublicationStorage storage;
@@ -33,7 +32,7 @@ class ChangelogReaderTest {
 
   private void givenChangelog(String json) {
     when(storageFactory.forBucket(bucket)).thenReturn(storage);
-    when(storage.open(KEY.s3Key()))
+    when(storage.open(KEY))
         .thenReturn(new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8)));
   }
 

@@ -1,11 +1,9 @@
 package de.bund.digitalservice.ris.pdf.changelog;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
-import de.bund.digitalservice.ris.pdf.common.api.RisException;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.DocumentType;
 import de.bund.digitalservice.ris.pdf.storage.PublicationStorage;
@@ -47,13 +45,15 @@ class ChangelogDiscoveryTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenSnapshotGivenNoCheckpointThenAllInputChangelogsInS3KeyOrder() {
+    void testWhenSnapshotGivenNoCheckpointThenAllChangelogsInS3KeyOrder() {
+      String nonstandardJsonKey = "V1/changelogs/not-a-timestamp.json";
       when(storage.listKeys("V1/changelogs/", Optional.empty()))
-          .thenReturn(Stream.of(C1, C2_NORMS, C2_PDF, C3, "V1/changelogs/readme.txt"));
+          .thenReturn(
+              Stream.of(C1, C2_NORMS, C2_PDF, C3, nonstandardJsonKey, "V1/changelogs/readme.txt"));
 
       var result = discovery.snapshot(bucket, Optional.empty());
 
-      assertThat(result).extracting(ChangelogKey::s3Key).containsExactly(C1, C2_NORMS, C3);
+      assertThat(result).containsExactly(C1, C2_NORMS, C2_PDF, C3, nonstandardJsonKey);
     }
 
     @Test
@@ -63,14 +63,7 @@ class ChangelogDiscoveryTest {
 
       var result = discovery.snapshot(bucket, Optional.of(C2_NORMS));
 
-      assertThat(result).extracting(ChangelogKey::s3Key).containsExactly(C3);
-    }
-
-    @Test
-    @Issue("RISDEV-13410")
-    void testWhenSnapshotGivenInvalidCheckpointThenThrows() {
-      assertThatThrownBy(() -> discovery.snapshot(bucket, Optional.of("garbage")))
-          .isInstanceOf(RisException.class);
+      assertThat(result).containsExactly(C3);
     }
   }
 }

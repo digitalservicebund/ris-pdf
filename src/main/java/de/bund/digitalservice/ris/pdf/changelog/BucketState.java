@@ -45,7 +45,7 @@ public class BucketState {
   /**
    * Moves the checkpoint forward after a changelog was fully taken over.
    *
-   * @param changelogKey key of the last fully processed input changelog
+   * @param changelogKey key of the last fully processed changelog
    * @param now time of the update
    */
   public void advanceTo(String changelogKey, Instant now) {

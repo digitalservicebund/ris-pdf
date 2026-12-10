@@ -12,7 +12,6 @@ import static org.mockito.Mockito.when;
 import de.bund.digitalservice.ris.pdf.changelog.BucketStateService;
 import de.bund.digitalservice.ris.pdf.changelog.Changelog;
 import de.bund.digitalservice.ris.pdf.changelog.ChangelogDiscovery;
-import de.bund.digitalservice.ris.pdf.changelog.ChangelogKey;
 import de.bund.digitalservice.ris.pdf.changelog.ChangelogReader;
 import de.bund.digitalservice.ris.pdf.common.api.RisException;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
@@ -36,9 +35,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ChangelogScannerTest {
 
-  private static final ChangelogKey C1 = key("2026-10-20T04:00:00Z");
-  private static final ChangelogKey C2 = key("2026-10-20T05:00:00Z");
-  private static final ChangelogKey C3 = key("2026-10-20T06:00:00Z");
+  private static final String C1 = "V1/changelogs/2026-10-20T04:00:00Z.json";
+  private static final String C2 = "V1/changelogs/2026-10-20T05:00:00Z.json";
+  private static final String C3 = "V1/changelogs/2026-10-20T06:00:00Z.json";
 
   @Mock private BucketRegistry registry;
   @Mock private BucketStateService bucketState;
@@ -49,10 +48,6 @@ class ChangelogScannerTest {
 
   private final Bucket bucket = new Bucket(DocumentType.CASELAW, "bucket", "V1/");
   private ChangelogScanner scanner;
-
-  private static ChangelogKey key(String timestamp) {
-    return ChangelogKey.parse("V1/changelogs/" + timestamp + ".json").orElseThrow();
-  }
 
   @BeforeEach
   void setUp() {
@@ -67,7 +62,7 @@ class ChangelogScannerTest {
             queue);
   }
 
-  private void givenChangelogContent(ChangelogKey changelog, boolean changeAll, String... paths) {
+  private void givenChangelogContent(String changelog, boolean changeAll, String... paths) {
     when(reader.read(any(), eq(changelog)))
         .thenReturn(new Changelog(List.of(paths), List.of(), changeAll));
   }
@@ -90,10 +85,10 @@ class ChangelogScannerTest {
       scanner.scan(bucket);
 
       var order = inOrder(queue, bucketState);
-      order.verify(queue).enqueue(new DocumentCandidate(bucket, "V1/A/A.xml"), C1.s3Key());
-      order.verify(bucketState).advanceCheckpoint(bucket, C1.s3Key());
-      order.verify(queue).enqueue(new DocumentCandidate(bucket, "V1/B/B.xml"), C2.s3Key());
-      order.verify(bucketState).advanceCheckpoint(bucket, C2.s3Key());
+      order.verify(queue).enqueue(new DocumentCandidate(bucket, "V1/A/A.xml"), C1);
+      order.verify(bucketState).advanceCheckpoint(bucket, C1);
+      order.verify(queue).enqueue(new DocumentCandidate(bucket, "V1/B/B.xml"), C2);
+      order.verify(bucketState).advanceCheckpoint(bucket, C2);
     }
 
     @Test
@@ -105,7 +100,7 @@ class ChangelogScannerTest {
       scanner.scan(bucket);
 
       verify(queue, never()).enqueue(any(), anyString());
-      verify(bucketState).advanceCheckpoint(bucket, C1.s3Key());
+      verify(bucketState).advanceCheckpoint(bucket, C1);
     }
 
     @Test
@@ -117,23 +112,23 @@ class ChangelogScannerTest {
 
       assertThatThrownBy(() -> scanner.scan(bucket)).isInstanceOf(RisException.class);
 
-      verify(bucketState).advanceCheckpoint(bucket, C1.s3Key());
-      verify(bucketState, never()).advanceCheckpoint(bucket, C2.s3Key());
-      verify(bucketState, never()).advanceCheckpoint(bucket, C3.s3Key());
+      verify(bucketState).advanceCheckpoint(bucket, C1);
+      verify(bucketState, never()).advanceCheckpoint(bucket, C2);
+      verify(bucketState, never()).advanceCheckpoint(bucket, C3);
     }
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenScanGivenChangeAllThenFullScanAndCheckpointJumpsToNewestOfSnapshot() {
+    void testWhenScanGivenChangeAllThenFullScanAndCheckpointJumpsToLastSnapshotKey() {
       when(discovery.snapshot(bucket, Optional.empty())).thenReturn(List.of(C1, C2, C3));
       givenChangelogContent(C1, true);
 
       scanner.scan(bucket);
 
-      verify(fullBucketScanner).scanAll(bucket, C1.s3Key());
-      verify(bucketState).advanceCheckpoint(bucket, C3.s3Key());
+      verify(fullBucketScanner).scanAll(bucket, C1);
+      verify(bucketState).advanceCheckpoint(bucket, C3);
       verify(reader, never()).read(any(), eq(C2));
-      verify(bucketState, never()).advanceCheckpoint(bucket, C1.s3Key());
+      verify(bucketState, never()).advanceCheckpoint(bucket, C1);
     }
 
     @Test

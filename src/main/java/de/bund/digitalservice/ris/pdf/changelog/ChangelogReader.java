@@ -7,7 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import org.springframework.stereotype.Component;
 
-/** Reads an input changelog completely from the start; no cursor is kept. */
+/** Reads a changelog completely from the start; no cursor is kept. */
 @Component
 public class ChangelogReader {
 
@@ -26,16 +26,16 @@ public class ChangelogReader {
    * Loads a changelog from the bucket.
    *
    * @param bucket bucket containing the changelog
-   * @param changelog changelog to read
+   * @param changelogKey key of the changelog to read
    * @return the parsed content
    * @throws RisException if the changelog cannot be read or parsed; it must then be read again from
    *     the start
    */
-  public Changelog read(Bucket bucket, ChangelogKey changelog) {
-    try (InputStream in = storageFactory.forBucket(bucket).open(changelog.s3Key())) {
+  public Changelog read(Bucket bucket, String changelogKey) {
+    try (InputStream in = storageFactory.forBucket(bucket).open(changelogKey)) {
       return Changelog.parse(in);
     } catch (IOException e) {
-      throw new RisException("Cannot read changelog " + changelog.s3Key(), e);
+      throw new RisException("Cannot read changelog " + changelogKey, e);
     }
   }
 }

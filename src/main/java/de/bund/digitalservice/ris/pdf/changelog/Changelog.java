@@ -11,7 +11,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Content of a changelog file, used for reading input changelogs and for writing the {@code -pdf}
+ * Content of a changelog file, used for reading changelogs and for writing the {@code -pdf}
  * changelogs of this service. Empty lists and {@code change_all=false} are not written.
  *
  * @param changed keys of added or changed objects

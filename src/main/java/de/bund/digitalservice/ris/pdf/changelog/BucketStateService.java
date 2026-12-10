@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Reads and advances the input changelog checkpoint of a bucket. */
+/** Reads and advances the changelog checkpoint of a bucket. */
 @Service
 @RequiredArgsConstructor
 public class BucketStateService {
@@ -16,7 +16,7 @@ public class BucketStateService {
   private final Clock clock;
 
   /**
-   * Returns the last fully processed input changelog.
+   * Returns the last fully processed changelog.
    *
    * @param bucket bucket to look up
    * @return the changelog key, or empty if no changelog has been fully processed yet
