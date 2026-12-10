@@ -48,7 +48,7 @@ class ChangelogDiscoveryTest {
     @Test
     @Issue("RISDEV-13410")
     void testWhenSnapshotGivenNoCheckpointThenAllInputChangelogsInChronologicalOrder() {
-      when(storage.listKeys("V1/changelogs/"))
+      when(storage.listKeys("V1/changelogs/", Optional.empty()))
           .thenReturn(Stream.of(C3, "V1/changelogs/readme.txt", C2_PDF, C2_NORMS, C1));
 
       var result = discovery.snapshot(bucket, Optional.empty());
@@ -59,7 +59,7 @@ class ChangelogDiscoveryTest {
     @Test
     @Issue("RISDEV-13410")
     void testWhenSnapshotGivenCheckpointThenOnlyLaterChangelogs() {
-      when(storage.listKeys("V1/changelogs/")).thenReturn(Stream.of(C1, C2_NORMS, C3));
+      when(storage.listKeys("V1/changelogs/", Optional.of(C2_NORMS))).thenReturn(Stream.of(C3));
 
       var result = discovery.snapshot(bucket, Optional.of(C2_NORMS));
 

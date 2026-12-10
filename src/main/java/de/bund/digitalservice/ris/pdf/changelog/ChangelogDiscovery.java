@@ -40,7 +40,7 @@ public class ChangelogDiscovery {
             ChangelogKey.parse(key)
                 .orElseThrow(() -> new RisException("Invalid changelog checkpoint " + key)));
     try (Stream<String> keys =
-        storageFactory.forBucket(bucket).listKeys(bucket.changelogPrefix())) {
+        storageFactory.forBucket(bucket).listKeys(bucket.changelogPrefix(), lastProcessedKey)) {
       return keys.map(ChangelogKey::parse)
           .flatMap(Optional::stream)
           .filter(key -> !key.isPdfChangelog())
