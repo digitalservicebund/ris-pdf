@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+import software.amazon.awssdk.services.s3.model.S3Object;
 
 @Epic("RISDEV-9854")
 class PdfPipelineIntegrationTest extends BaseIntegrationTest {
@@ -58,7 +59,7 @@ class PdfPipelineIntegrationTest extends BaseIntegrationTest {
         .listObjectsV2Paginator(ListObjectsV2Request.builder().bucket(BUCKET).build())
         .contents()
         .stream()
-        .map(o -> o.key())
+        .map(S3Object::key)
         .filter(key -> key.endsWith(suffix))
         .toList();
   }

@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+import software.amazon.awssdk.services.s3.model.S3Object;
 
 /**
  * Runs the whole service on one example: real PostgreSQL, S3Mock, the real case law transformation
@@ -46,7 +47,7 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
         .listObjectsV2Paginator(ListObjectsV2Request.builder().bucket(BUCKET).build())
         .contents()
         .stream()
-        .map(o -> o.key())
+        .map(S3Object::key)
         .filter(key -> key.endsWith(suffix))
         .toList();
   }

@@ -50,7 +50,9 @@ public interface PdfWorkRepository extends JpaRepository<PdfWork, UUID> {
   @Modifying
   @Query(
       """
-      update PdfWork w set w.lastInputEventKey = :inputEventKey, w.updatedAt = :now
+      update PdfWork w
+      set w.lastInputEventKey = :inputEventKey, w.attemptCount = 0, w.nextAttemptAt = :now,
+          w.lastError = null, w.updatedAt = :now
       where w.bucketName = :bucketName and w.prefix = :prefix
         and w.sourceXmlKey = :sourceXmlKey and w.status = :pending
       """)

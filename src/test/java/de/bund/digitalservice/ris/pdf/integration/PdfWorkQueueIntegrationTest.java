@@ -117,6 +117,35 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
+  void testWhenNewChangelogArrivesAfterTwoFailuresThenRetriesAreReset() {
+    queue.enqueue(candidate, "c1");
+    for (int attempt = 0; attempt < 2; attempt++) {
+      UUID id = queue.claim(10).getFirst().getId();
+      queue.markFailed(id, new IllegalStateException("boom"));
+      jdbcTemplate.update(
+          "UPDATE pdf_document_work SET next_attempt_at = now() - interval '1 second'");
+    }
+
+    queue.enqueue(candidate, "c2");
+
+    for (int attempt = 0; attempt < 2; attempt++) {
+      UUID id = queue.claim(10).getFirst().getId();
+      queue.markFailed(id, new IllegalStateException("boom"));
+      jdbcTemplate.update(
+          "UPDATE pdf_document_work SET next_attempt_at = now() - interval '1 second'");
+    }
+
+    assertThat(count("PENDING")).isEqualTo(1);
+    assertThat(count("FAILED")).isZero();
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "SELECT attempt_count FROM pdf_document_work WHERE status = 'PENDING'",
+                Integer.class))
+        .isEqualTo(2);
+  }
+
+  @Test
+  @Issue("RISDEV-13410")
   void testWhenMarkDoneGivenUploadedJobsThenTheyAreNoLongerListed() {
     queue.enqueue(candidate, "c1");
     UUID id = queue.claim(10).getFirst().getId();
