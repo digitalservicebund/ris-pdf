@@ -2,7 +2,6 @@ package de.bund.digitalservice.ris.pdf.scan;
 
 import de.bund.digitalservice.ris.pdf.changelog.BucketStateService;
 import de.bund.digitalservice.ris.pdf.changelog.Changelog;
-import de.bund.digitalservice.ris.pdf.changelog.ChangelogDiscovery;
 import de.bund.digitalservice.ris.pdf.changelog.ChangelogReader;
 import de.bund.digitalservice.ris.pdf.common.api.LoggingKeys;
 import de.bund.digitalservice.ris.pdf.common.api.RisException;
@@ -28,7 +27,6 @@ public class ChangelogScanner {
 
   private final BucketRegistry registry;
   private final BucketStateService bucketState;
-  private final ChangelogDiscovery discovery;
   private final ChangelogReader reader;
   private final CanonicalDocumentResolver resolver;
   private final FullBucketScanner fullBucketScanner;
@@ -62,7 +60,7 @@ public class ChangelogScanner {
    *     last completely processed changelog
    */
   public void scan(Bucket bucket) {
-    List<String> snapshot = discovery.snapshot(bucket, bucketState.checkpoint(bucket));
+    List<String> snapshot = reader.snapshot(bucket, bucketState.checkpoint(bucket));
     for (String changelogKey : snapshot) {
       Changelog content = reader.read(bucket, changelogKey);
       if (content.changeAll()) {

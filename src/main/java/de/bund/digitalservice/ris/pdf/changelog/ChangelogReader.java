@@ -5,9 +5,12 @@ import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.storage.PublicationStorageFactory;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
-/** Reads a changelog completely from the start; no cursor is kept. */
+/** Discovers changelogs in a bucket and reads them completely; no cursor is kept. */
 @Component
 public class ChangelogReader {
 
@@ -20,6 +23,21 @@ public class ChangelogReader {
    */
   public ChangelogReader(PublicationStorageFactory storageFactory) {
     this.storageFactory = storageFactory;
+  }
+
+  /**
+   * Lists JSON files under the changelog prefix in S3 key order as a fixed snapshot. Changelogs
+   * arriving after the call are not part of the snapshot.
+   *
+   * @param bucket bucket to scan
+   * @param lastProcessedKey exclusive S3 listing start key, or empty to list from the beginning
+   * @return discovered JSON changelogs in S3 key order
+   */
+  public List<String> snapshot(Bucket bucket, Optional<String> lastProcessedKey) {
+    try (Stream<String> keys =
+        storageFactory.forBucket(bucket).listKeys(bucket.changelogPrefix(), lastProcessedKey)) {
+      return keys.filter(key -> key.endsWith(".json")).toList();
+    }
   }
 
   /**

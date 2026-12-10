@@ -11,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import de.bund.digitalservice.ris.pdf.changelog.BucketStateService;
 import de.bund.digitalservice.ris.pdf.changelog.Changelog;
-import de.bund.digitalservice.ris.pdf.changelog.ChangelogDiscovery;
 import de.bund.digitalservice.ris.pdf.changelog.ChangelogReader;
 import de.bund.digitalservice.ris.pdf.common.api.RisException;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
@@ -41,7 +40,6 @@ class ChangelogScannerTest {
 
   @Mock private BucketRegistry registry;
   @Mock private BucketStateService bucketState;
-  @Mock private ChangelogDiscovery discovery;
   @Mock private ChangelogReader reader;
   @Mock private FullBucketScanner fullBucketScanner;
   @Mock private PdfWorkQueue queue;
@@ -55,7 +53,6 @@ class ChangelogScannerTest {
         new ChangelogScanner(
             registry,
             bucketState,
-            discovery,
             reader,
             new CanonicalDocumentResolver(),
             fullBucketScanner,
@@ -78,7 +75,7 @@ class ChangelogScannerTest {
     @Test
     @Issue("RISDEV-13410")
     void testWhenScanGivenChangelogsThenQueuesDocumentsAndAdvancesCheckpointPerChangelog() {
-      when(discovery.snapshot(bucket, Optional.empty())).thenReturn(List.of(C1, C2));
+      when(reader.snapshot(bucket, Optional.empty())).thenReturn(List.of(C1, C2));
       givenChangelogContent(C1, false, "V1/A/A.xml");
       givenChangelogContent(C2, false, "V1/B/B.xml");
 
@@ -94,7 +91,7 @@ class ChangelogScannerTest {
     @Test
     @Issue("RISDEV-13410")
     void testWhenScanGivenAttachmentsAndImagesThenNothingIsQueued() {
-      when(discovery.snapshot(bucket, Optional.empty())).thenReturn(List.of(C1));
+      when(reader.snapshot(bucket, Optional.empty())).thenReturn(List.of(C1));
       givenChangelogContent(C1, false, "V1/A/image.png", "V1/A/attachment.xml", "V1/A/A.pdf");
 
       scanner.scan(bucket);
@@ -106,7 +103,7 @@ class ChangelogScannerTest {
     @Test
     @Issue("RISDEV-13410")
     void testWhenScanGivenFailingChangelogThenCheckpointStaysAtLastCompleteOne() {
-      when(discovery.snapshot(bucket, Optional.empty())).thenReturn(List.of(C1, C2, C3));
+      when(reader.snapshot(bucket, Optional.empty())).thenReturn(List.of(C1, C2, C3));
       givenChangelogContent(C1, false, "V1/A/A.xml");
       when(reader.read(any(), eq(C2))).thenThrow(new RisException("broken"));
 
@@ -120,7 +117,7 @@ class ChangelogScannerTest {
     @Test
     @Issue("RISDEV-13410")
     void testWhenScanGivenChangeAllThenFullScanAndCheckpointJumpsToLastSnapshotKey() {
-      when(discovery.snapshot(bucket, Optional.empty())).thenReturn(List.of(C1, C2, C3));
+      when(reader.snapshot(bucket, Optional.empty())).thenReturn(List.of(C1, C2, C3));
       givenChangelogContent(C1, true);
 
       scanner.scan(bucket);
@@ -134,7 +131,7 @@ class ChangelogScannerTest {
     @Test
     @Issue("RISDEV-13410")
     void testWhenScanGivenNoNewChangelogsThenNothingHappens() {
-      when(discovery.snapshot(bucket, Optional.empty())).thenReturn(List.of());
+      when(reader.snapshot(bucket, Optional.empty())).thenReturn(List.of());
 
       scanner.scan(bucket);
 
@@ -152,12 +149,12 @@ class ChangelogScannerTest {
       when(registry.activeBuckets()).thenReturn(List.of(bucket, other));
       when(bucketState.checkpoint(bucket)).thenReturn(Optional.empty());
       when(bucketState.checkpoint(other)).thenReturn(Optional.empty());
-      when(discovery.snapshot(bucket, Optional.empty())).thenThrow(new RisException("down"));
-      when(discovery.snapshot(other, Optional.empty())).thenReturn(List.of());
+      when(reader.snapshot(bucket, Optional.empty())).thenThrow(new RisException("down"));
+      when(reader.snapshot(other, Optional.empty())).thenReturn(List.of());
 
       scanner.scanAll();
 
-      verify(discovery).snapshot(other, Optional.empty());
+      verify(reader).snapshot(other, Optional.empty());
     }
   }
 }
