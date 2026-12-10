@@ -16,7 +16,8 @@ class BucketRegistryTest {
         buckets,
         Duration.ofSeconds(30),
         20,
-        new PdfProperties.WeasyPrint("http://weasyprint", 5, Duration.ofSeconds(300)),
+        new PdfProperties.WeasyPrint(
+            "http://weasyprint", "weasy-user", "weasy-password", 5, Duration.ofSeconds(300)),
         3,
         Duration.ofMinutes(15),
         Duration.ofMinutes(5),

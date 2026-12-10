@@ -32,7 +32,12 @@ public class WeasyPrintClient {
 
   WeasyPrintClient(
       RestClient.Builder builder, PdfProperties properties, WeasyPrintRateLimiter rateLimiter) {
-    this.restClient = builder.baseUrl(properties.weasyPrint().url()).build();
+    var config = properties.weasyPrint();
+    this.restClient =
+        builder
+            .baseUrl(config.url())
+            .defaultHeaders(headers -> headers.setBasicAuth(config.username(), config.password()))
+            .build();
     this.rateLimiter = rateLimiter;
   }
 

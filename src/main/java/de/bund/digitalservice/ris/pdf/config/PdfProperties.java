@@ -1,6 +1,7 @@
 package de.bund.digitalservice.ris.pdf.config;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.time.Duration;
@@ -37,11 +38,28 @@ public record PdfProperties(
    * WeasyPrint client settings.
    *
    * @param url base URL of the WeasyPrint REST service
+   * @param username Basic authentication username
+   * @param password Basic authentication password
    * @param rateLimitPerSecond maximum requests per second
    * @param warmup time over which the rate limit ramps up after start
    */
   public record WeasyPrint(
       String url,
+      @NotBlank String username,
+      @NotBlank String password,
       @DefaultValue("5") @Positive int rateLimitPerSecond,
-      @DefaultValue("300s") Duration warmup) {}
+      @DefaultValue("300s") Duration warmup) {
+
+    @Override
+    public String toString() {
+      return "WeasyPrint[url="
+          + url
+          + ", credentials=<redacted>"
+          + ", rateLimitPerSecond="
+          + rateLimitPerSecond
+          + ", warmup="
+          + warmup
+          + "]";
+    }
+  }
 }

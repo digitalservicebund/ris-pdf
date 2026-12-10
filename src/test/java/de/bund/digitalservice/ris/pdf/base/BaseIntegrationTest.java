@@ -111,6 +111,8 @@ public abstract class BaseIntegrationTest {
     registry.add("ris.pdf.buckets.CASELAW.endpoint", S3::getHttpEndpoint);
     registry.add(
         "ris.pdf.weasy-print.url", () -> "http://localhost:" + WEASYPRINT.getAddress().getPort());
+    registry.add("ris.pdf.weasy-print.username", () -> "weasy-user");
+    registry.add("ris.pdf.weasy-print.password", () -> "weasy-password");
     registry.add("ris.pdf.weasy-print.rate-limit-per-second", () -> "1000");
     registry.add("ris.pdf.weasy-print.warmup", () -> "0s");
     registry.add("ris.pdf.scheduling-enabled", () -> "false");
