@@ -13,4 +13,11 @@ public class LoggingKeys {
   public static final String CHANGELOG_KEY = "changelog-key";
   public static final String ATTEMPT_COUNT = "attempt-count";
   public static final String WAIT_TIME_SECONDS = "wait-time-seconds";
+  public static final String WORK_ID = "work-id";
+  public static final String PDF_KEY = "pdf-key";
+  public static final String NUMBER_OF_CHANGED_ENTRIES = "number-of-changed-entries";
+  public static final String NUMBER_OF_RESOLVED_DOCUMENTS = "number-of-resolved-documents";
+  public static final String NUMBER_OF_CANONICAL_DOCUMENTS = "number-of-canonical-documents";
+  public static final String NUMBER_OF_PDFS = "number-of-pdfs";
+  public static final String NUMBER_OF_WORKERS = "number-of-workers";
 }

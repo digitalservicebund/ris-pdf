@@ -68,6 +68,11 @@ public class PdfWorkQueue {
     String sourceKey = candidate.sourceXmlKey();
     if (repository.existsByBucketNameAndPrefixAndSourceXmlKeyAndLastInputEventKey(
         bucket.name(), bucket.prefix(), sourceKey, inputEventKey)) {
+      log.atDebug("work.pdf-work-queue.duplicate-changelog-ignored")
+          .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())
+          .addMdcArgument(LoggingKeys.SOURCE_KEY, sourceKey)
+          .addMdcArgument(LoggingKeys.CHANGELOG_KEY, inputEventKey)
+          .log("Ignoring already processed changelog {} for document {}.");
       return;
     }
     Instant now = clock.instant();
@@ -75,7 +80,20 @@ public class PdfWorkQueue {
         repository.coalescePending(
             bucket.name(), bucket.prefix(), sourceKey, inputEventKey, now, PdfWorkStatus.PENDING);
     if (merged == 0) {
-      repository.save(PdfWork.pending(bucket, sourceKey, inputEventKey, now));
+      PdfWork work = PdfWork.pending(bucket, sourceKey, inputEventKey, now);
+      repository.save(work);
+      log.atDebug("work.pdf-work-queue.enqueued")
+          .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())
+          .addMdcArgument(LoggingKeys.SOURCE_KEY, sourceKey)
+          .addMdcArgument(LoggingKeys.CHANGELOG_KEY, inputEventKey)
+          .addMdcArgument(LoggingKeys.WORK_ID, work.getId())
+          .log("Queued document {} from changelog {} as work {}.");
+    } else {
+      log.atDebug("work.pdf-work-queue.pending-work-coalesced")
+          .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())
+          .addMdcArgument(LoggingKeys.SOURCE_KEY, sourceKey)
+          .addMdcArgument(LoggingKeys.CHANGELOG_KEY, inputEventKey)
+          .log("Merged changelog {} into pending work for document {}.");
     }
   }
 
@@ -99,7 +117,15 @@ public class PdfWorkQueue {
     Instant now = clock.instant();
     List<PdfWork> due = repository.lockDue(now, limit);
     due.forEach(work -> work.startAttempt(now, now.plus(properties.leaseDuration())));
-    return repository.saveAll(due);
+    List<PdfWork> started = repository.saveAll(due);
+    started.forEach(work ->
+        log.atDebug("work.pdf-work-queue.attempt-started")
+            .addKeyValue(LoggingKeys.BUCKET_NAME, work.getBucketName())
+            .addMdcArgument(LoggingKeys.ATTEMPT_COUNT, work.getAttemptCount())
+            .addMdcArgument(LoggingKeys.WORK_ID, work.getId())
+            .addMdcArgument(LoggingKeys.SOURCE_KEY, work.getSourceXmlKey())
+            .log("Started attempt {} for work {} and document {}."));
+    return started;
   }
 
   /**
@@ -145,6 +171,7 @@ public class PdfWorkQueue {
       log.atWarn("work.pdf-work-queue.document-failed")
           .addKeyValue(LoggingKeys.BUCKET_NAME, work.getBucketName())
           .addKeyValue(LoggingKeys.SOURCE_KEY, work.getSourceXmlKey())
+          .addKeyValue(LoggingKeys.WORK_ID, work.getId())
           .addMdcArgument(LoggingKeys.ATTEMPT_COUNT, work.getAttemptCount())
           .log("PDF creation finally failed after {} attempts.");
     }

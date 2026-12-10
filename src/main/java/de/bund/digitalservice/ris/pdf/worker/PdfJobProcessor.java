@@ -53,13 +53,26 @@ public class PdfJobProcessor {
       if (storage.exists(work.getSourceXmlKey())) {
         storage.putPdf(work.pdfKey(), pdf);
         queue.markUploaded(work.getId());
+        log.atInfo("worker.pdf-job-processor.pdf-uploaded")
+            .addKeyValue(LoggingKeys.BUCKET_NAME, work.getBucketName())
+            .addMdcArgument(LoggingKeys.PDF_KEY, work.pdfKey())
+            .addMdcArgument(LoggingKeys.SOURCE_KEY, work.getSourceXmlKey())
+            .addMdcArgument(LoggingKeys.WORK_ID, work.getId())
+            .addMdcArgument(LoggingKeys.ATTEMPT_COUNT, work.getAttemptCount())
+            .log("Uploaded PDF {} for document {} as work {} after attempt {}.");
       } else {
         queue.markSourceMissing(work.getId());
+        log.atInfo("worker.pdf-job-processor.source-missing")
+            .addKeyValue(LoggingKeys.BUCKET_NAME, work.getBucketName())
+            .addMdcArgument(LoggingKeys.SOURCE_KEY, work.getSourceXmlKey())
+            .addMdcArgument(LoggingKeys.WORK_ID, work.getId())
+            .log("Source document {} disappeared during rendering for work {}.");
       }
     } catch (IOException | RuntimeException e) {
       log.atWarn("worker.pdf-job-processor.failed")
           .addKeyValue(LoggingKeys.BUCKET_NAME, work.getBucketName())
           .addKeyValue(LoggingKeys.SOURCE_KEY, work.getSourceXmlKey())
+          .addKeyValue(LoggingKeys.WORK_ID, work.getId())
           .addMdcArgument(LoggingKeys.ATTEMPT_COUNT, work.getAttemptCount())
           .setCauseArgument(e)
           .log("PDF creation failed in attempt {}: {}");

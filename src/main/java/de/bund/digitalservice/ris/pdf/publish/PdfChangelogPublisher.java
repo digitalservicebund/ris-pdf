@@ -85,7 +85,7 @@ public class PdfChangelogPublisher {
     log.atInfo("publish.pdf-changelog-publisher.published")
         .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())
         .addKeyValue(LoggingKeys.CHANGELOG_KEY, key)
-        .addArgument(changelog.changed().size())
+        .addMdcArgument(LoggingKeys.NUMBER_OF_PDFS, changelog.changed().size())
         .log("Published PDF changelog with {} PDFs.");
   }
 

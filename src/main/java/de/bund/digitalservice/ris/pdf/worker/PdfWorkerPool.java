@@ -1,5 +1,6 @@
 package de.bund.digitalservice.ris.pdf.worker;
 
+import de.bund.digitalservice.ris.pdf.common.api.LoggingKeys;
 import de.bund.digitalservice.ris.pdf.config.PdfProperties;
 import de.bund.digitalservice.ris.pdf.work.PdfWork;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
@@ -70,6 +71,9 @@ public class PdfWorkerPool implements SmartLifecycle {
     for (int i = 0; i < workerCount; i++) {
       executor.execute(this::workLoop);
     }
+    log.atInfo("worker.pdf-worker-pool.started")
+        .addMdcArgument(LoggingKeys.NUMBER_OF_WORKERS, workerCount)
+        .log("Started PDF worker pool with {} workers.");
   }
 
   @Override

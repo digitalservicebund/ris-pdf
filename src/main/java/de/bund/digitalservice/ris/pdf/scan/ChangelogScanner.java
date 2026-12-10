@@ -12,6 +12,7 @@ import de.bund.digitalservice.ris.pdf.config.BucketRegistry;
 import de.bund.digitalservice.ris.pdf.document.CanonicalDocumentResolver;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
 import lombok.CustomLog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -70,13 +71,23 @@ public class ChangelogScanner {
         bucketState.advanceCheckpoint(bucket, snapshot.getLast().s3Key());
         return;
       }
+      AtomicLong resolved = new AtomicLong();
       content
           .changed()
           .forEach(path ->
               resolver
                   .resolve(bucket, path)
-                  .ifPresent(candidate -> queue.enqueue(candidate, changelog.s3Key())));
+                  .ifPresent(candidate -> {
+                    queue.enqueue(candidate, changelog.s3Key());
+                    resolved.incrementAndGet();
+                  }));
       bucketState.advanceCheckpoint(bucket, changelog.s3Key());
+      log.atInfo("scan.changelog-scanner.changelog-processed")
+          .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())
+          .addMdcArgument(LoggingKeys.CHANGELOG_KEY, changelog.s3Key())
+          .addMdcArgument(LoggingKeys.NUMBER_OF_CHANGED_ENTRIES, content.changed().size())
+          .addMdcArgument(LoggingKeys.NUMBER_OF_RESOLVED_DOCUMENTS, resolved.get())
+          .log("Processed changelog {} with {} changed entries; resolved {} documents.");
     }
   }
 }

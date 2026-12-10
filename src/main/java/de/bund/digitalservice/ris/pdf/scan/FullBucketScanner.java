@@ -32,19 +32,19 @@ public class FullBucketScanner {
    * @param triggeringChangelogKey changelog with {@code change_all}, used as trigger of the jobs
    */
   public void scanAll(Bucket bucket, String triggeringChangelogKey) {
-    var queued = new AtomicLong();
+    var found = new AtomicLong();
     try (Stream<String> keys = storageFactory.forBucket(bucket).listKeys(bucket.prefix())) {
       keys.map(key -> resolver.resolve(bucket, key))
           .flatMap(Optional::stream)
           .forEach(candidate -> {
             queue.enqueue(candidate, triggeringChangelogKey);
-            queued.incrementAndGet();
+            found.incrementAndGet();
           });
     }
     log.atInfo("scan.full-bucket-scanner.completed")
         .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())
         .addMdcArgument(LoggingKeys.CHANGELOG_KEY, triggeringChangelogKey)
-        .addArgument(queued.get())
-        .log("Full scan triggered by {} queued {} documents.");
+        .addMdcArgument(LoggingKeys.NUMBER_OF_CANONICAL_DOCUMENTS, found.get())
+        .log("Full scan triggered by {} found {} canonical documents.");
   }
 }
