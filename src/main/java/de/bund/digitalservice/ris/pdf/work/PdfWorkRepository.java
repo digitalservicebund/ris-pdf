@@ -2,6 +2,7 @@ package de.bund.digitalservice.ris.pdf.work;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -65,14 +66,13 @@ public interface PdfWorkRepository extends JpaRepository<PdfWork, UUID> {
       @Param("pending") PdfWorkStatus pending);
 
   /**
-   * Locks due jobs for a worker. Jobs are due if pending with a reached {@code next_attempt_at} or
-   * processing with an expired lease. A pending job is skipped while another job of the same source
-   * file is processing, so that a source file is never processed twice at the same time. Rows
-   * locked by another transaction are skipped.
+   * Locks the next due job for a worker. Jobs are due if pending with a reached {@code
+   * next_attempt_at} or processing with an expired lease. A pending job is skipped while another
+   * job of the same source file is processing, so that a source file is never processed twice at
+   * the same time. Rows locked by another transaction are skipped.
    *
    * @param now reference time
-   * @param limit maximum number of jobs
-   * @return the locked jobs
+   * @return the locked job, if one is due
    */
   @Query(
       nativeQuery = true,
@@ -86,10 +86,10 @@ public interface PdfWorkRepository extends JpaRepository<PdfWork, UUID> {
                                     AND o.status = 'PROCESSING'))
               OR (w.status = 'PROCESSING' AND w.lease_until < :now))
           ORDER BY w.next_attempt_at
-          LIMIT :limit
+          LIMIT 1
           FOR UPDATE SKIP LOCKED
           """)
-  List<PdfWork> lockDue(@Param("now") Instant now, @Param("limit") int limit);
+  Optional<PdfWork> lockNext(@Param("now") Instant now);
 
   /**
    * Finds uploaded PDFs that wait for a PDF changelog.

@@ -41,7 +41,13 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
   private final Bucket bucket = new Bucket(DocumentType.CASELAW, BUCKET, "V1/");
 
   private void runWorkers() {
-    queue.claim(100).forEach(processor::process);
+    while (true) {
+      var next = queue.claimNext();
+      if (next.isEmpty()) {
+        return;
+      }
+      processor.process(next.get());
+    }
   }
 
   private List<String> keysWithSuffix(String suffix) {

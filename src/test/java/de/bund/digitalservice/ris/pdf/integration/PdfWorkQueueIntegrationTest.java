@@ -45,7 +45,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
   @Issue("RISDEV-13410")
   void testWhenEnqueueGivenSameChangelogAgainThenNoNewJob() {
     queue.enqueue(documentationUnit, "c1");
-    queue.claim(10);
+    queue.claimNext();
     queue.enqueue(documentationUnit, "c1");
 
     assertThat(count(PdfWorkStatus.PENDING)).isZero();
@@ -56,41 +56,39 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
   @Issue("RISDEV-13410")
   void testWhenEnqueueGivenDocumentationUnitInProcessingThenNewPendingJobWaitsForIt() {
     queue.enqueue(documentationUnit, "c1");
-    List<PdfWork> claimed = queue.claim(10);
+    PdfWork claimed = queue.claimNext().orElseThrow();
     queue.enqueue(documentationUnit, "c2");
 
-    assertThat(claimed).hasSize(1);
     assertThat(count(PdfWorkStatus.PENDING)).isEqualTo(1);
-    assertThat(queue.claim(10)).isEmpty();
+    assertThat(queue.claimNext()).isEmpty();
 
-    queue.markUploaded(claimed.getFirst().getId());
+    queue.markUploaded(claimed.getId());
 
-    assertThat(queue.claim(10)).hasSize(1);
+    assertThat(queue.claimNext()).isPresent();
   }
 
   @Test
   @Issue("RISDEV-13410")
   void testWhenClaimGivenExpiredLeaseThenJobIsClaimedAgain() {
     queue.enqueue(documentationUnit, "c1");
-    queue.claim(10);
+    queue.claimNext();
     advanceClock(Duration.ofHours(1));
 
-    List<PdfWork> reclaimed = queue.claim(10);
+    PdfWork reclaimed = queue.claimNext().orElseThrow();
 
-    assertThat(reclaimed).hasSize(1);
-    assertThat(reclaimed.getFirst().getAttemptCount()).isEqualTo(2);
+    assertThat(reclaimed.getAttemptCount()).isEqualTo(2);
   }
 
   @Test
   @Issue("RISDEV-13410")
   void testWhenMarkFailedGivenRetryLeftThenJobWaitsForBackoffAndIsNotOpenWork() {
     queue.enqueue(documentationUnit, "c1");
-    UUID id = queue.claim(10).getFirst().getId();
+    UUID id = queue.claimNext().orElseThrow().getId();
 
     queue.markFailed(id, new IllegalStateException("boom"));
 
     assertThat(count(PdfWorkStatus.PENDING)).isEqualTo(1);
-    assertThat(queue.claim(10)).isEmpty();
+    assertThat(queue.claimNext()).isEmpty();
     assertThat(queue.hasOpenWork(bucket)).isFalse();
   }
 
@@ -99,7 +97,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
   void testWhenMarkFailedGivenAllRetriesUsedThenFailedAndLaterRequestCreatesNewJob() {
     queue.enqueue(documentationUnit, "c1");
     for (int attempt = 1; attempt <= 4; attempt++) {
-      UUID id = queue.claim(10).getFirst().getId();
+      UUID id = queue.claimNext().orElseThrow().getId();
       queue.markFailed(id, new IllegalStateException("boom"));
       advanceClock(Duration.ofMinutes(16));
     }
@@ -117,7 +115,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
   void testWhenEnqueueGivenNewChangelogArrivesAfterTwoFailuresThenRetriesAreReset() {
     queue.enqueue(documentationUnit, "c1");
     for (int attempt = 0; attempt < 2; attempt++) {
-      UUID id = queue.claim(10).getFirst().getId();
+      UUID id = queue.claimNext().orElseThrow().getId();
       queue.markFailed(id, new IllegalStateException("boom"));
       advanceClock(Duration.ofMinutes(16));
     }
@@ -125,7 +123,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
     queue.enqueue(documentationUnit, "c2");
 
     for (int attempt = 0; attempt < 2; attempt++) {
-      UUID id = queue.claim(10).getFirst().getId();
+      UUID id = queue.claimNext().orElseThrow().getId();
       queue.markFailed(id, new IllegalStateException("boom"));
       advanceClock(Duration.ofMinutes(16));
     }
@@ -140,7 +138,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
   @Issue("RISDEV-13410")
   void testWhenMarkDoneGivenUploadedJobsThenTheyAreNoLongerListed() {
     queue.enqueue(documentationUnit, "c1");
-    UUID id = queue.claim(10).getFirst().getId();
+    UUID id = queue.claimNext().orElseThrow().getId();
     queue.markUploaded(id);
 
     assertThat(queue.findUploaded(bucket)).hasSize(1);

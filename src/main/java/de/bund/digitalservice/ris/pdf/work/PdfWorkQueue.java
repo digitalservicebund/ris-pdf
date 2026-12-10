@@ -98,34 +98,34 @@ public class PdfWorkQueue {
   }
 
   /**
-   * Claims due jobs for workers: marks them as processing, counts the attempt and sets a lease.
-   * Jobs whose lease expired (for example after a pod restart) are claimed again.
+   * Claims the next due job for a worker: marks it as processing, counts the attempt and sets a
+   * lease. Jobs whose lease expired (for example after a pod restart) are claimed again.
    *
-   * @param limit maximum number of jobs
-   * @return the claimed jobs
+   * @return the claimed job, or empty if none is due
    */
-  public List<PdfWork> claim(int limit) {
+  public Optional<PdfWork> claimNext() {
     claimLock.lock();
     try {
-      return transactionTemplate.execute(status -> claimDue(limit));
+      return transactionTemplate.execute(_ -> claimDue());
     } finally {
       claimLock.unlock();
     }
   }
 
-  private List<PdfWork> claimDue(int limit) {
+  private Optional<PdfWork> claimDue() {
     Instant now = clock.instant();
-    List<PdfWork> due = repository.lockDue(now, limit);
-    due.forEach(work -> work.startAttempt(now, now.plus(properties.leaseDuration())));
-    List<PdfWork> started = repository.saveAll(due);
-    started.forEach(work ->
-        log.atDebug("work.pdf-work-queue.attempt-started")
-            .addKeyValue(LoggingKeys.BUCKET_NAME, work.getBucketName())
-            .addMdcArgument(LoggingKeys.ATTEMPT_COUNT, work.getAttemptCount())
-            .addMdcArgument(LoggingKeys.WORK_ID, work.getId())
-            .addMdcArgument(LoggingKeys.SOURCE_KEY, work.getSourceXmlKey())
-            .log("Started attempt {} for work {} and document {}."));
-    return started;
+    Optional<PdfWork> due = repository.lockNext(now);
+    due.ifPresent(work -> {
+      work.startAttempt(now, now.plus(properties.leaseDuration()));
+      repository.save(work);
+      log.atDebug("work.pdf-work-queue.attempt-started")
+          .addKeyValue(LoggingKeys.BUCKET_NAME, work.getBucketName())
+          .addMdcArgument(LoggingKeys.ATTEMPT_COUNT, work.getAttemptCount())
+          .addMdcArgument(LoggingKeys.WORK_ID, work.getId())
+          .addMdcArgument(LoggingKeys.SOURCE_KEY, work.getSourceXmlKey())
+          .log("Started attempt {} for work {} and document {}.");
+    });
+    return due;
   }
 
   /**

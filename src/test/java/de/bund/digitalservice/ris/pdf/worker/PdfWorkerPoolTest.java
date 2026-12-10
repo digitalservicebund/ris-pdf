@@ -11,7 +11,7 @@ import de.bund.digitalservice.ris.pdf.work.PdfWork;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Issue;
-import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,7 +32,7 @@ class PdfWorkerPoolTest {
     @Test
     @Issue("RISDEV-13410")
     void testWhenProcessNextGivenDueJobThenItIsProcessed() {
-      when(queue.claim(1)).thenReturn(List.of(work));
+      when(queue.claimNext()).thenReturn(Optional.of(work));
       var pool = new PdfWorkerPool(queue, processor, TestFixtures.properties());
 
       assertThat(pool.processNext()).isTrue();
@@ -43,7 +43,7 @@ class PdfWorkerPoolTest {
     @Test
     @Issue("RISDEV-13410")
     void testWhenProcessNextGivenNoDueJobThenNothingIsProcessed() {
-      when(queue.claim(1)).thenReturn(List.of());
+      when(queue.claimNext()).thenReturn(Optional.empty());
       var pool = new PdfWorkerPool(queue, processor, TestFixtures.properties());
 
       assertThat(pool.processNext()).isFalse();

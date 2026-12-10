@@ -51,8 +51,13 @@ class PdfPipelineIntegrationTest extends BaseIntegrationTest {
   }
 
   private void processAllDue() {
-    List<PdfWork> claimed = queue.claim(100);
-    claimed.forEach(processor::process);
+    while (true) {
+      var next = queue.claimNext();
+      if (next.isEmpty()) {
+        return;
+      }
+      processor.process(next.get());
+    }
   }
 
   private List<String> keysWithSuffix(String suffix) {
