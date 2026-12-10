@@ -60,7 +60,7 @@ public class ChangelogScanner {
    *     last completely processed changelog
    */
   public void scan(Bucket bucket) {
-    List<String> snapshot = reader.snapshot(bucket, bucketState.checkpoint(bucket));
+    List<String> snapshot = reader.snapshot(bucket, bucketState.checkpoint(bucket).orElse(null));
     for (String changelogKey : snapshot) {
       Changelog content = reader.read(bucket, changelogKey);
       if (content.changeAll()) {

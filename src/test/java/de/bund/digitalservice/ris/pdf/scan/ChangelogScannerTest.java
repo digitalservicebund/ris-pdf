@@ -75,7 +75,7 @@ class ChangelogScannerTest {
     @Test
     @Issue("RISDEV-13410")
     void testWhenScanGivenChangelogsThenQueuesDocumentsAndAdvancesCheckpointPerChangelog() {
-      when(reader.snapshot(bucket, Optional.empty())).thenReturn(List.of(C1, C2));
+      when(reader.snapshot(bucket, null)).thenReturn(List.of(C1, C2));
       givenChangelogContent(C1, false, "V1/A/A.xml");
       givenChangelogContent(C2, false, "V1/B/B.xml");
 
@@ -91,7 +91,7 @@ class ChangelogScannerTest {
     @Test
     @Issue("RISDEV-13410")
     void testWhenScanGivenAttachmentsAndImagesThenNothingIsQueued() {
-      when(reader.snapshot(bucket, Optional.empty())).thenReturn(List.of(C1));
+      when(reader.snapshot(bucket, null)).thenReturn(List.of(C1));
       givenChangelogContent(C1, false, "V1/A/image.png", "V1/A/attachment.xml", "V1/A/A.pdf");
 
       scanner.scan(bucket);
@@ -103,7 +103,7 @@ class ChangelogScannerTest {
     @Test
     @Issue("RISDEV-13410")
     void testWhenScanGivenFailingChangelogThenCheckpointStaysAtLastCompleteOne() {
-      when(reader.snapshot(bucket, Optional.empty())).thenReturn(List.of(C1, C2, C3));
+      when(reader.snapshot(bucket, null)).thenReturn(List.of(C1, C2, C3));
       givenChangelogContent(C1, false, "V1/A/A.xml");
       when(reader.read(any(), eq(C2))).thenThrow(new RisException("broken"));
 
@@ -117,7 +117,7 @@ class ChangelogScannerTest {
     @Test
     @Issue("RISDEV-13410")
     void testWhenScanGivenChangeAllThenFullScanAndCheckpointJumpsToLastSnapshotKey() {
-      when(reader.snapshot(bucket, Optional.empty())).thenReturn(List.of(C1, C2, C3));
+      when(reader.snapshot(bucket, null)).thenReturn(List.of(C1, C2, C3));
       givenChangelogContent(C1, true);
 
       scanner.scan(bucket);
@@ -131,7 +131,7 @@ class ChangelogScannerTest {
     @Test
     @Issue("RISDEV-13410")
     void testWhenScanGivenNoNewChangelogsThenNothingHappens() {
-      when(reader.snapshot(bucket, Optional.empty())).thenReturn(List.of());
+      when(reader.snapshot(bucket, null)).thenReturn(List.of());
 
       scanner.scan(bucket);
 
@@ -149,12 +149,12 @@ class ChangelogScannerTest {
       when(registry.activeBuckets()).thenReturn(List.of(bucket, other));
       when(bucketState.checkpoint(bucket)).thenReturn(Optional.empty());
       when(bucketState.checkpoint(other)).thenReturn(Optional.empty());
-      when(reader.snapshot(bucket, Optional.empty())).thenThrow(new RisException("down"));
-      when(reader.snapshot(other, Optional.empty())).thenReturn(List.of());
+      when(reader.snapshot(bucket, null)).thenThrow(new RisException("down"));
+      when(reader.snapshot(other, null)).thenReturn(List.of());
 
       scanner.scanAll();
 
-      verify(reader).snapshot(other, Optional.empty());
+      verify(reader).snapshot(other, null);
     }
   }
 }

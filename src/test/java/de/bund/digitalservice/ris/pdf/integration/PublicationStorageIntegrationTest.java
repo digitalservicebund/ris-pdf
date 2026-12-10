@@ -14,7 +14,6 @@ import io.qameta.allure.Issue;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,8 +54,7 @@ class PublicationStorageIntegrationTest extends BaseIntegrationTest {
     putObject("V1/changelogs/2026-10-20T06:00:00Z.json", "{}");
 
     try (Stream<String> keys =
-        storage.listKeys(
-            "V1/changelogs/", Optional.of("V1/changelogs/2026-10-20T04:00:00Z.json"))) {
+        storage.listKeys("V1/changelogs/", "V1/changelogs/2026-10-20T04:00:00Z.json")) {
       assertThat(keys)
           .containsExactly(
               "V1/changelogs/2026-10-20T05:00:00Z.json", "V1/changelogs/2026-10-20T06:00:00Z.json");

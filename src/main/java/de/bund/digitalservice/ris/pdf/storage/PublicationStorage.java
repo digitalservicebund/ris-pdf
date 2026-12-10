@@ -4,7 +4,6 @@ import de.bund.digitalservice.ris.pdf.common.api.RisException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Optional;
 import java.util.stream.Stream;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -43,20 +42,22 @@ public class PublicationStorage {
    * @return keys in lexicographic order
    */
   public Stream<String> listKeys(String prefix) {
-    return listKeys(prefix, Optional.empty());
+    return listKeys(prefix, null);
   }
 
   /**
    * Lists keys below a prefix, optionally starting after an exclusive key in S3 lexicographic
-   * order.
+   * order. A {@code null} start key lists from the beginning.
    *
    * @param prefix key prefix
-   * @param startAfter key after which listing starts, or empty to list from the beginning
+   * @param startAfter key after which listing starts, or {@code null} to list from the beginning
    * @return keys in lexicographic order
    */
-  public Stream<String> listKeys(String prefix, Optional<String> startAfter) {
+  public Stream<String> listKeys(String prefix, String startAfter) {
     var request = ListObjectsV2Request.builder().bucket(bucketName).prefix(prefix);
-    startAfter.ifPresent(request::startAfter);
+    if (startAfter != null) {
+      request.startAfter(startAfter);
+    }
     return s3Client.listObjectsV2Paginator(request.build()).contents().stream().map(S3Object::key);
   }
 

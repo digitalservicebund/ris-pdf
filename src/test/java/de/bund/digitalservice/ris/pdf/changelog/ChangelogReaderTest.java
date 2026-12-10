@@ -13,7 +13,6 @@ import io.qameta.allure.Epic;
 import io.qameta.allure.Issue;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -43,11 +42,11 @@ class ChangelogReaderTest {
     void testWhenSnapshotGivenNoCheckpointThenAllChangelogsInS3KeyOrder() {
       String nonstandardJsonKey = "V1/changelogs/not-a-timestamp.json";
       when(storageFactory.forBucket(bucket)).thenReturn(storage);
-      when(storage.listKeys("V1/changelogs/", Optional.empty()))
+      when(storage.listKeys("V1/changelogs/", null))
           .thenReturn(
               Stream.of(C1, C2_NORMS, C2_PDF, C3, nonstandardJsonKey, "V1/changelogs/readme.txt"));
 
-      var result = new ChangelogReader(storageFactory).snapshot(bucket, Optional.empty());
+      var result = new ChangelogReader(storageFactory).snapshot(bucket, null);
 
       assertThat(result).containsExactly(C1, C2_NORMS, C2_PDF, C3, nonstandardJsonKey);
     }
@@ -56,9 +55,9 @@ class ChangelogReaderTest {
     @Issue("RISDEV-13410")
     void testWhenSnapshotGivenCheckpointThenOnlyLaterChangelogs() {
       when(storageFactory.forBucket(bucket)).thenReturn(storage);
-      when(storage.listKeys("V1/changelogs/", Optional.of(C2_NORMS))).thenReturn(Stream.of(C3));
+      when(storage.listKeys("V1/changelogs/", C2_NORMS)).thenReturn(Stream.of(C3));
 
-      var result = new ChangelogReader(storageFactory).snapshot(bucket, Optional.of(C2_NORMS));
+      var result = new ChangelogReader(storageFactory).snapshot(bucket, C2_NORMS);
 
       assertThat(result).containsExactly(C3);
     }

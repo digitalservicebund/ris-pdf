@@ -6,7 +6,6 @@ import de.bund.digitalservice.ris.pdf.storage.PublicationStorageFactory;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 
@@ -30,10 +29,11 @@ public class ChangelogReader {
    * arriving after the call are not part of the snapshot.
    *
    * @param bucket bucket to scan
-   * @param lastProcessedKey exclusive S3 listing start key, or empty to list from the beginning
+   * @param lastProcessedKey exclusive S3 listing start key, or {@code null} to list from the
+   *     beginning
    * @return discovered JSON changelogs in S3 key order
    */
-  public List<String> snapshot(Bucket bucket, Optional<String> lastProcessedKey) {
+  public List<String> snapshot(Bucket bucket, String lastProcessedKey) {
     try (Stream<String> keys =
         storageFactory.forBucket(bucket).listKeys(bucket.changelogPrefix(), lastProcessedKey)) {
       return keys.filter(key -> key.endsWith(".json")).toList();
