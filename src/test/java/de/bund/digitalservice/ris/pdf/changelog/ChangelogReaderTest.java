@@ -13,9 +13,6 @@ import io.qameta.allure.Epic;
 import io.qameta.allure.Issue;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -33,60 +30,33 @@ class ChangelogReaderTest {
   @Mock private PublicationStorage storage;
 
   private final Bucket bucket = new Bucket(DocumentType.CASELAW, "bucket", "V1/");
-  private ChangelogReader reader;
-
-  @BeforeEach
-  void setUp() {
-    reader = new ChangelogReader(storageFactory);
-    when(storageFactory.forBucket(bucket)).thenReturn(storage);
-  }
 
   private void givenChangelog(String json) {
+    when(storageFactory.forBucket(bucket)).thenReturn(storage);
     when(storage.open(KEY.s3Key()))
         .thenReturn(new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8)));
   }
 
   @Nested
-  class ReadChanged {
+  class Read {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenReadChangedGivenChangedAndDeletedThenOnlyChangedIsReported() {
-      givenChangelog("{\"changed\":[\"V1/A/A.xml\",\"V1/B/B.xml\"],\"deleted\":[\"V1/C/C.xml\"]}");
-      List<String> paths = new ArrayList<>();
+    void testWhenReadGivenStoredChangelogThenItIsParsed() {
+      givenChangelog("{\"changed\":[\"V1/A/A.xml\"],\"deleted\":[\"V1/C/C.xml\"]}");
 
-      boolean changeAll = reader.readChanged(bucket, KEY, paths::add);
+      Changelog result = new ChangelogReader(storageFactory).read(bucket, KEY);
 
-      assertThat(paths).containsExactly("V1/A/A.xml", "V1/B/B.xml");
-      assertThat(changeAll).isFalse();
+      assertThat(result.changed()).containsExactly("V1/A/A.xml");
+      assertThat(result.deleted()).containsExactly("V1/C/C.xml");
     }
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenReadChangedGivenChangeAllThenFlagIsReturned() {
-      givenChangelog("{\"change_all\":true}");
-
-      assertThat(reader.readChanged(bucket, KEY, path -> {})).isTrue();
-    }
-
-    @Test
-    @Issue("RISDEV-13410")
-    void testWhenReadChangedGivenChangeAllAfterChangedThenBothAreHandled() {
-      givenChangelog("{\"changed\":[\"V1/A/A.xml\"],\"change_all\":true}");
-      List<String> paths = new ArrayList<>();
-
-      boolean changeAll = reader.readChanged(bucket, KEY, paths::add);
-
-      assertThat(paths).containsExactly("V1/A/A.xml");
-      assertThat(changeAll).isTrue();
-    }
-
-    @Test
-    @Issue("RISDEV-13410")
-    void testWhenReadChangedGivenTruncatedJsonThenThrows() {
+    void testWhenReadGivenTruncatedJsonThenThrows() {
       givenChangelog("{\"changed\":[\"V1/A/A.xml\",");
 
-      assertThatThrownBy(() -> reader.readChanged(bucket, KEY, path -> {}))
+      assertThatThrownBy(() -> new ChangelogReader(storageFactory).read(bucket, KEY))
           .isInstanceOf(RisException.class);
     }
   }

@@ -1,7 +1,6 @@
 package de.bund.digitalservice.ris.pdf.publish;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import de.bund.digitalservice.ris.pdf.changelog.Changelog;
 import de.bund.digitalservice.ris.pdf.common.api.LoggingKeys;
 import de.bund.digitalservice.ris.pdf.common.api.RisException;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
@@ -29,7 +28,6 @@ public class PdfChangelogPublisher {
   private final PdfWorkQueue queue;
   private final PublicationStorageFactory storageFactory;
   private final Clock clock;
-  private final ObjectMapper objectMapper = new ObjectMapper();
 
   /**
    * Creates the publisher.
@@ -80,15 +78,9 @@ public class PdfChangelogPublisher {
     if (uploaded.isEmpty()) {
       return;
     }
-    OutputChangelog changelog = OutputChangelog.of(uploaded.stream().map(PdfWork::pdfKey).toList());
+    Changelog changelog = Changelog.ofChanged(uploaded.stream().map(PdfWork::pdfKey).toList());
     String key = bucket.changelogPrefix() + TIMESTAMP.format(clock.instant()) + "-pdf.json";
-    try {
-      storageFactory
-          .forBucket(bucket)
-          .putChangelog(key, objectMapper.writeValueAsString(changelog));
-    } catch (JsonProcessingException e) {
-      throw new RisException("Cannot serialize PDF changelog", e);
-    }
+    storageFactory.forBucket(bucket).putChangelog(key, changelog.toJson());
     queue.markDone(uploaded.stream().map(PdfWork::getId).toList());
     log.atInfo("publish.pdf-changelog-publisher.published")
         .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())

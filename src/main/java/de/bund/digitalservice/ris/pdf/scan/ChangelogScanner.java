@@ -1,6 +1,7 @@
 package de.bund.digitalservice.ris.pdf.scan;
 
 import de.bund.digitalservice.ris.pdf.changelog.BucketStateService;
+import de.bund.digitalservice.ris.pdf.changelog.Changelog;
 import de.bund.digitalservice.ris.pdf.changelog.ChangelogDiscovery;
 import de.bund.digitalservice.ris.pdf.changelog.ChangelogKey;
 import de.bund.digitalservice.ris.pdf.changelog.ChangelogReader;
@@ -63,19 +64,18 @@ public class ChangelogScanner {
   public void scan(Bucket bucket) {
     List<ChangelogKey> snapshot = discovery.snapshot(bucket, bucketState.checkpoint(bucket));
     for (ChangelogKey changelog : snapshot) {
-      boolean changeAll =
-          reader.readChanged(
-              bucket,
-              changelog,
-              path ->
-                  resolver
-                      .resolve(bucket, path)
-                      .ifPresent(candidate -> queue.enqueue(candidate, changelog.s3Key())));
-      if (changeAll) {
+      Changelog content = reader.read(bucket, changelog);
+      if (content.changeAll()) {
         fullBucketScanner.scanAll(bucket, changelog.s3Key());
         bucketState.advanceCheckpoint(bucket, snapshot.getLast().s3Key());
         return;
       }
+      content
+          .changed()
+          .forEach(path ->
+              resolver
+                  .resolve(bucket, path)
+                  .ifPresent(candidate -> queue.enqueue(candidate, changelog.s3Key())));
       bucketState.advanceCheckpoint(bucket, changelog.s3Key());
     }
   }

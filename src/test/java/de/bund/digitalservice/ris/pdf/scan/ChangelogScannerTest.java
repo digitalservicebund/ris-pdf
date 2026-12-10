@@ -3,14 +3,14 @@ package de.bund.digitalservice.ris.pdf.scan;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.bund.digitalservice.ris.pdf.changelog.BucketStateService;
+import de.bund.digitalservice.ris.pdf.changelog.Changelog;
 import de.bund.digitalservice.ris.pdf.changelog.ChangelogDiscovery;
 import de.bund.digitalservice.ris.pdf.changelog.ChangelogKey;
 import de.bund.digitalservice.ris.pdf.changelog.ChangelogReader;
@@ -25,7 +25,6 @@ import io.qameta.allure.Epic;
 import io.qameta.allure.Issue;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -69,14 +68,8 @@ class ChangelogScannerTest {
   }
 
   private void givenChangelogContent(ChangelogKey changelog, boolean changeAll, String... paths) {
-    doAnswer(
-            invocation -> {
-              Consumer<String> consumer = invocation.getArgument(2);
-              List.of(paths).forEach(consumer);
-              return changeAll;
-            })
-        .when(reader)
-        .readChanged(any(), org.mockito.ArgumentMatchers.eq(changelog), any());
+    when(reader.read(any(), eq(changelog)))
+        .thenReturn(new Changelog(List.of(paths), List.of(), changeAll));
   }
 
   @Nested
@@ -120,9 +113,7 @@ class ChangelogScannerTest {
     void testWhenScanGivenFailingChangelogThenCheckpointStaysAtLastCompleteOne() {
       when(discovery.snapshot(bucket, Optional.empty())).thenReturn(List.of(C1, C2, C3));
       givenChangelogContent(C1, false, "V1/A/A.xml");
-      doThrow(new RisException("broken"))
-          .when(reader)
-          .readChanged(any(), org.mockito.ArgumentMatchers.eq(C2), any());
+      when(reader.read(any(), eq(C2))).thenThrow(new RisException("broken"));
 
       assertThatThrownBy(() -> scanner.scan(bucket)).isInstanceOf(RisException.class);
 
@@ -141,7 +132,7 @@ class ChangelogScannerTest {
 
       verify(fullBucketScanner).scanAll(bucket, C1.s3Key());
       verify(bucketState).advanceCheckpoint(bucket, C3.s3Key());
-      verify(reader, never()).readChanged(any(), org.mockito.ArgumentMatchers.eq(C2), any());
+      verify(reader, never()).read(any(), eq(C2));
       verify(bucketState, never()).advanceCheckpoint(bucket, C1.s3Key());
     }
 
