@@ -19,6 +19,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 @Epic("RISDEV-9854")
 class PublicationStorageIntegrationTest extends BaseIntegrationTest {
@@ -68,6 +70,20 @@ class PublicationStorageIntegrationTest extends BaseIntegrationTest {
 
     try (InputStream in = storage.open("V1/A/A.xml")) {
       assertThat(new String(in.readAllBytes(), StandardCharsets.UTF_8)).isEqualTo("<a/>");
+    }
+  }
+
+  @Test
+  @Issue("RISDEV-13410")
+  void testWhenGetGivenObjectThenS3ContentTypeIsReturned() throws IOException {
+    String key = "V1/A/image.png";
+    S3_CLIENT.putObject(
+        PutObjectRequest.builder().bucket(BUCKET).key(key).contentType("image/png").build(),
+        RequestBody.fromBytes(new byte[] {1, 2, 3}));
+
+    try (var file = storage.get(key)) {
+      assertThat(file.contentType()).isEqualTo("image/png");
+      assertThat(file.content().readAllBytes()).containsExactly(1, 2, 3);
     }
   }
 

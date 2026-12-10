@@ -8,7 +8,6 @@ import de.bund.digitalservice.ris.pdf.storage.PublicationStorage;
 import de.bund.digitalservice.ris.pdf.storage.PublicationStorageFactory;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Locale;
 import org.springframework.stereotype.Component;
 
 /** Renders case law documents with {@code ris-html-transformation}. */
@@ -47,26 +46,12 @@ public class CaselawHtmlRenderer implements HtmlRenderer {
   private CaselawPdfXsltTransformer.ResolvedImage loadImage(
       PublicationStorage storage, String folder, String reference)
       throws CaselawPdfXsltTransformer.ImageResolver.ImageNotFoundException {
-    try (InputStream image = storage.open(folder + reference)) {
+    try (var image = storage.get(folder + reference)) {
       return new CaselawPdfXsltTransformer.ResolvedImage(
-          image.readAllBytes(), mediaType(reference));
+          image.content().readAllBytes(), image.contentType());
     } catch (IOException | RisException e) {
       throw new CaselawPdfXsltTransformer.ImageResolver.ImageNotFoundException(
           "Cannot load image " + reference, e);
     }
-  }
-
-  private static String mediaType(String fileName) {
-    String lower = fileName.toLowerCase(Locale.ROOT);
-    if (lower.endsWith(".png")) {
-      return "image/png";
-    } else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
-      return "image/jpeg";
-    } else if (lower.endsWith(".gif")) {
-      return "image/gif";
-    } else if (lower.endsWith(".svg")) {
-      return "image/svg+xml";
-    }
-    return "application/octet-stream";
   }
 }

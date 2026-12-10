@@ -69,7 +69,8 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
         RequestBody.fromBytes(
             new ClassPathResource("fixtures/caselaw-example.xml").getContentAsByteArray()));
     S3_CLIENT.putObject(
-        b -> b.bucket(BUCKET).key(FOLDER + "bild.png"), RequestBody.fromBytes(new byte[] {1, 2}));
+        b -> b.bucket(BUCKET).key(FOLDER + "bild.png").contentType("image/png"),
+        RequestBody.fromBytes(new byte[] {1, 2}));
     putObject(
         "V1/changelogs/2026-10-20T04:00:00Z.json",
         "{\"changed\":[\"" + XML_KEY + "\",\"" + FOLDER + "bild.png\"]}");
@@ -100,7 +101,8 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
         RequestBody.fromBytes(
             new ClassPathResource("fixtures/caselaw-example.xml").getContentAsByteArray()));
     S3_CLIENT.putObject(
-        b -> b.bucket(BUCKET).key(FOLDER + "bild.png"), RequestBody.fromBytes(new byte[] {1, 2}));
+        b -> b.bucket(BUCKET).key(FOLDER + "bild.png").contentType("image/png"),
+        RequestBody.fromBytes(new byte[] {1, 2}));
     putObject("V1/changelogs/2026-10-20T04:00:00Z.json", "{\"changed\":[\"" + XML_KEY + "\"]}");
     scanner.scan(bucket);
     runWorkers();

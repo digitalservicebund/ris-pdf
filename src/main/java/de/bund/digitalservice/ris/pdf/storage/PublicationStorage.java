@@ -1,6 +1,7 @@
 package de.bund.digitalservice.ris.pdf.storage;
 
 import de.bund.digitalservice.ris.pdf.common.api.RisException;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
@@ -66,10 +67,31 @@ public class PublicationStorage {
    * @return the content stream
    */
   public InputStream open(String key) {
+    return get(key).content();
+  }
+
+  /**
+   * Opens an object and returns its S3-reported content type.
+   *
+   * @param key object key
+   * @return the content stream and content type
+   */
+  public S3FileResource get(String key) {
     try {
-      return s3Client.getObject(GetObjectRequest.builder().bucket(bucketName).key(key).build());
+      var response =
+          s3Client.getObject(GetObjectRequest.builder().bucket(bucketName).key(key).build());
+      return new S3FileResource(response, response.response().contentType());
     } catch (S3Exception e) {
       throw new RisException("Cannot read %s from bucket %s".formatted(key, bucketName), e);
+    }
+  }
+
+  /** S3 object stream and the content type reported by S3. */
+  public record S3FileResource(InputStream content, String contentType) implements AutoCloseable {
+
+    @Override
+    public void close() throws IOException {
+      content.close();
     }
   }
 
