@@ -47,9 +47,9 @@ class ChangelogDiscoveryTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenSnapshotGivenNoCheckpointThenAllInputChangelogsInChronologicalOrder() {
+    void testWhenSnapshotGivenNoCheckpointThenAllInputChangelogsInS3KeyOrder() {
       when(storage.listKeys("V1/changelogs/", Optional.empty()))
-          .thenReturn(Stream.of(C3, "V1/changelogs/readme.txt", C2_PDF, C2_NORMS, C1));
+          .thenReturn(Stream.of(C1, C2_NORMS, C2_PDF, C3, "V1/changelogs/readme.txt"));
 
       var result = discovery.snapshot(bucket, Optional.empty());
 

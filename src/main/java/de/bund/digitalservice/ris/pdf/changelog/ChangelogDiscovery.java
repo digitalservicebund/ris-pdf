@@ -24,28 +24,24 @@ public class ChangelogDiscovery {
   }
 
   /**
-   * Lists the input changelogs in chronological order as a fixed snapshot. Changelogs written by
-   * this service ({@code -pdf}) are skipped. Changelogs arriving after the call are not part of the
+   * Lists the input changelogs in S3 key order as a fixed snapshot. Changelogs written by this
+   * service ({@code -pdf}) are skipped. Changelogs arriving after the call are not part of the
    * snapshot.
    *
    * @param bucket bucket to scan
-   * @param lastProcessedKey checkpoint, or empty if no changelog has been processed yet (all
-   *     changelogs are returned)
-   * @return changelogs strictly after the checkpoint, oldest first
+   * @param lastProcessedKey exclusive S3 listing start key, or empty to list from the beginning
+   * @return discovered input changelogs in S3 key order
    * @throws RisException if the checkpoint is not a valid changelog key
    */
   public List<ChangelogKey> snapshot(Bucket bucket, Optional<String> lastProcessedKey) {
-    Optional<ChangelogKey> checkpoint =
-        lastProcessedKey.map(key ->
-            ChangelogKey.parse(key)
-                .orElseThrow(() -> new RisException("Invalid changelog checkpoint " + key)));
+    lastProcessedKey.ifPresent(key ->
+        ChangelogKey.parse(key)
+            .orElseThrow(() -> new RisException("Invalid changelog checkpoint " + key)));
     try (Stream<String> keys =
         storageFactory.forBucket(bucket).listKeys(bucket.changelogPrefix(), lastProcessedKey)) {
       return keys.map(ChangelogKey::parse)
           .flatMap(Optional::stream)
           .filter(key -> !key.isPdfChangelog())
-          .filter(key -> checkpoint.isEmpty() || key.compareTo(checkpoint.get()) > 0)
-          .sorted()
           .toList();
     }
   }

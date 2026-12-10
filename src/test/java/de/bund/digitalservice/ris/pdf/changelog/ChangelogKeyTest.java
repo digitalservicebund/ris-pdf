@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.qameta.allure.Epic;
 import io.qameta.allure.Issue;
-import java.util.List;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -48,19 +46,6 @@ class ChangelogKeyTest {
   @ValueSource(strings = {"V1/changelogs/foo.json", "V1/changelogs/2026-10-20T04:40:59Z.txt", ""})
   void testWhenParseGivenNonChangelogNameThenEmpty(String s3Key) {
     assertThat(ChangelogKey.parse(s3Key)).isEmpty();
-  }
-
-  @Test
-  @Issue("RISDEV-13410")
-  void testWhenSortedGivenMixedKeysThenChronologicalWithKeyAsTieBreaker() {
-    var later = parse("V1/changelogs/2026-10-20T04:40:59.5Z.json");
-    var sameTimeB = parse("V1/changelogs/2026-10-20T04:40:59.1Z-b.json");
-    var sameTimeA = parse("V1/changelogs/2026-10-20T04:40:59.1Z-a.json");
-    var earlier = parse("V1/changelogs/2026-10-20T04:40:58Z.json");
-
-    List<ChangelogKey> sorted = Stream.of(later, sameTimeB, sameTimeA, earlier).sorted().toList();
-
-    assertThat(sorted).containsExactly(earlier, sameTimeA, sameTimeB, later);
   }
 
   private static ChangelogKey parse(String key) {

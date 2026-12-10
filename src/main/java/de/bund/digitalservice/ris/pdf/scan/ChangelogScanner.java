@@ -19,7 +19,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Reads new input changelogs chronologically and turns their changed documents into queued PDF
+ * Reads new input changelogs in S3 key order and turns their changed documents into queued PDF
  * jobs. The checkpoint only moves forward after a changelog was taken over completely.
  */
 @Component
