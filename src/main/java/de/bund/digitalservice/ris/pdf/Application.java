@@ -2,9 +2,11 @@ package de.bund.digitalservice.ris.pdf;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
 /** Bootstraps the RIS PDF Spring Boot service. */
 @SpringBootApplication
+@ConfigurationPropertiesScan
 public class Application {
   /**
    * Starts the application context and keeps the PDF service running.

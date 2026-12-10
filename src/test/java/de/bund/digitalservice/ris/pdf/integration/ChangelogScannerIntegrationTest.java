@@ -1,0 +1,88 @@
+package de.bund.digitalservice.ris.pdf.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import de.bund.digitalservice.ris.pdf.base.BaseIntegrationTest;
+import de.bund.digitalservice.ris.pdf.changelog.BucketStateService;
+import de.bund.digitalservice.ris.pdf.common.api.RisException;
+import de.bund.digitalservice.ris.pdf.config.Bucket;
+import de.bund.digitalservice.ris.pdf.config.DocumentType;
+import de.bund.digitalservice.ris.pdf.scan.ChangelogScanner;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Issue;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+@Epic("RISDEV-9854")
+class ChangelogScannerIntegrationTest extends BaseIntegrationTest {
+
+  private static final String C1 = "V1/changelogs/2026-10-20T04:00:00Z.json";
+  private static final String C2 = "V1/changelogs/2026-10-20T05:00:00Z.json";
+  private static final String C3 = "V1/changelogs/2026-10-20T06:00:00Z.json";
+
+  @Autowired private ChangelogScanner scanner;
+  @Autowired private BucketStateService bucketState;
+
+  private final Bucket bucket = new Bucket(DocumentType.CASELAW, BUCKET, "V1/");
+
+  private List<String> queuedSources() {
+    return jdbcTemplate.queryForList(
+        "SELECT source_xml_key FROM pdf_document_work ORDER BY source_xml_key", String.class);
+  }
+
+  @Test
+  @Issue("RISDEV-13410")
+  void testWhenScanGivenNoCheckpointThenAllChangelogsAreProcessedAndPdfChangelogsIgnored() {
+    putObject(C1, "{\"changed\":[\"V1/A/A.xml\",\"V1/A/image.png\"],\"deleted\":[\"V1/D/D.xml\"]}");
+    putObject(C2, "{\"changed\":[\"V1/B/B.xml\"]}");
+    putObject("V1/changelogs/2026-10-20T07:00:00Z-pdf.json", "{\"changed\":[\"V1/P/P.pdf\"]}");
+
+    scanner.scan(bucket);
+
+    assertThat(queuedSources()).containsExactly("V1/A/A.xml", "V1/B/B.xml");
+    assertThat(bucketState.checkpoint(bucket)).contains(C2);
+  }
+
+  @Test
+  @Issue("RISDEV-13410")
+  void testWhenScanGivenCheckpointThenOnlyNewerChangelogsAreProcessed() {
+    putObject(C1, "{\"changed\":[\"V1/A/A.xml\"]}");
+    putObject(C2, "{\"changed\":[\"V1/B/B.xml\"]}");
+    bucketState.advanceCheckpoint(bucket, C1);
+
+    scanner.scan(bucket);
+
+    assertThat(queuedSources()).containsExactly("V1/B/B.xml");
+  }
+
+  @Test
+  @Issue("RISDEV-13410")
+  void testWhenScanGivenChangeAllThenWholeBucketIsQueuedAndCheckpointJumpsToNewest() {
+    putObject("V1/A/A.xml", "<a/>");
+    putObject("V1/A/A.pdf", "pdf");
+    putObject("V1/B/B.xml", "<b/>");
+    putObject(C1, "{\"change_all\":true}");
+    putObject(C2, "{\"changed\":[\"V1/Z/Z.xml\"]}");
+
+    scanner.scan(bucket);
+
+    assertThat(queuedSources()).containsExactly("V1/A/A.xml", "V1/B/B.xml");
+    assertThat(bucketState.checkpoint(bucket)).contains(C2);
+  }
+
+  @Test
+  @Issue("RISDEV-13410")
+  void testWhenScanGivenBrokenChangelogThenCheckpointStaysAtLastGoodOne() {
+    putObject(C1, "{\"changed\":[\"V1/A/A.xml\"]}");
+    putObject(C2, "{\"changed\":[\"V1/B/B.xml\",");
+    putObject(C3, "{\"changed\":[\"V1/C/C.xml\"]}");
+
+    assertThatThrownBy(() -> scanner.scan(bucket)).isInstanceOf(RisException.class);
+
+    assertThat(bucketState.checkpoint(bucket)).isEqualTo(Optional.of(C1));
+    assertThat(queuedSources()).doesNotContain("V1/C/C.xml");
+  }
+}

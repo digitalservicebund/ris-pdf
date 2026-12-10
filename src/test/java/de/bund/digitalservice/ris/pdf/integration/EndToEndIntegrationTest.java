@@ -1,0 +1,113 @@
+package de.bund.digitalservice.ris.pdf.integration;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import de.bund.digitalservice.ris.pdf.base.BaseIntegrationTest;
+import de.bund.digitalservice.ris.pdf.config.Bucket;
+import de.bund.digitalservice.ris.pdf.config.DocumentType;
+import de.bund.digitalservice.ris.pdf.scan.ChangelogScanner;
+import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
+import de.bund.digitalservice.ris.pdf.worker.PdfJobProcessor;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Issue;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ClassPathResource;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+
+/**
+ * Runs the whole service on one example: real PostgreSQL, S3Mock, the real case law transformation
+ * and a fake WeasyPrint HTTP service.
+ */
+@Epic("RISDEV-9854")
+class EndToEndIntegrationTest extends BaseIntegrationTest {
+
+  private static final String FOLDER = "V1/KORE000000001/";
+  private static final String XML_KEY = FOLDER + "KORE000000001.xml";
+  private static final String PDF_KEY = FOLDER + "KORE000000001.pdf";
+
+  @Autowired private ChangelogScanner scanner;
+  @Autowired private PdfWorkQueue queue;
+  @Autowired private PdfJobProcessor processor;
+
+  private final Bucket bucket = new Bucket(DocumentType.CASELAW, BUCKET, "V1/");
+
+  private void runWorkers() {
+    queue.claim(100).forEach(processor::process);
+  }
+
+  private List<String> keysWithSuffix(String suffix) {
+    return S3_CLIENT
+        .listObjectsV2Paginator(ListObjectsV2Request.builder().bucket(BUCKET).build())
+        .contents()
+        .stream()
+        .map(o -> o.key())
+        .filter(key -> key.endsWith(suffix))
+        .toList();
+  }
+
+  private String read(String key) throws IOException {
+    try (InputStream in = S3_CLIENT.getObject(b -> b.bucket(BUCKET).key(key))) {
+      return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+    }
+  }
+
+  @Test
+  @Issue("RISDEV-13410")
+  void testWhenServiceRunsGivenPublishedCaselawThenPdfAndPdfChangelogAreWritten()
+      throws IOException {
+    S3_CLIENT.putObject(
+        b -> b.bucket(BUCKET).key(XML_KEY),
+        RequestBody.fromBytes(
+            new ClassPathResource("fixtures/caselaw-example.xml").getContentAsByteArray()));
+    S3_CLIENT.putObject(
+        b -> b.bucket(BUCKET).key(FOLDER + "bild.png"), RequestBody.fromBytes(new byte[] {1, 2}));
+    putObject(
+        "V1/changelogs/2026-10-20T04:00:00Z.json",
+        "{\"changed\":[\"" + XML_KEY + "\",\"" + FOLDER + "bild.png\"]}");
+
+    scanner.scan(bucket);
+    runWorkers();
+
+    assertThat(WEASYPRINT_REQUESTS).hasSize(1);
+    assertThat(WEASYPRINT_REQUESTS.getFirst())
+        .contains("Beispieltext der Entscheidung.")
+        .contains("data:image/png;base64,AQI=");
+    assertThat(keysWithSuffix(".pdf")).containsExactly(PDF_KEY);
+    assertThat(read(PDF_KEY)).isEqualTo(new String(FAKE_PDF, StandardCharsets.UTF_8));
+    List<String> pdfChangelogs = keysWithSuffix("-pdf.json");
+    assertThat(pdfChangelogs).hasSize(1);
+    assertThat(read(pdfChangelogs.getFirst())).isEqualTo("{\"changed\":[\"" + PDF_KEY + "\"]}");
+    assertThat(jdbcTemplate.queryForList("SELECT status FROM pdf_document_work", String.class))
+        .containsExactly("DONE");
+  }
+
+  @Test
+  @Issue("RISDEV-13410")
+  void testWhenServiceRunsGivenLaterChangeThenPdfIsRenderedAgainAndOwnChangelogIsIgnored()
+      throws IOException {
+    S3_CLIENT.putObject(
+        b -> b.bucket(BUCKET).key(XML_KEY),
+        RequestBody.fromBytes(
+            new ClassPathResource("fixtures/caselaw-example.xml").getContentAsByteArray()));
+    S3_CLIENT.putObject(
+        b -> b.bucket(BUCKET).key(FOLDER + "bild.png"), RequestBody.fromBytes(new byte[] {1, 2}));
+    putObject("V1/changelogs/2026-10-20T04:00:00Z.json", "{\"changed\":[\"" + XML_KEY + "\"]}");
+    scanner.scan(bucket);
+    runWorkers();
+
+    putObject("V1/changelogs/2026-10-20T05:00:00Z.json", "{\"changed\":[\"" + XML_KEY + "\"]}");
+    scanner.scan(bucket);
+    runWorkers();
+
+    assertThat(WEASYPRINT_REQUESTS).hasSize(2);
+    assertThat(keysWithSuffix("-pdf.json")).hasSize(2);
+    assertThat(jdbcTemplate.queryForList("SELECT status FROM pdf_document_work", String.class))
+        .containsExactly("DONE", "DONE");
+  }
+}

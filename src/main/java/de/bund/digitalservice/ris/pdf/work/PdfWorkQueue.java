@@ -1,0 +1,197 @@
+package de.bund.digitalservice.ris.pdf.work;
+
+import de.bund.digitalservice.ris.pdf.common.api.LoggingKeys;
+import de.bund.digitalservice.ris.pdf.common.api.RisException;
+import de.bund.digitalservice.ris.pdf.config.Bucket;
+import de.bund.digitalservice.ris.pdf.config.PdfProperties;
+import de.bund.digitalservice.ris.pdf.document.DocumentCandidate;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.locks.ReentrantLock;
+import lombok.CustomLog;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Durable work queue for PDF creation. Coalesces triggers of not yet started jobs, hands out jobs
+ * to workers and tracks their lifecycle. Designed for a single service instance.
+ */
+@Service
+@CustomLog
+public class PdfWorkQueue {
+
+  private final PdfWorkRepository repository;
+  private final RetryPolicy retryPolicy;
+  private final Clock clock;
+  private final PdfProperties properties;
+  private final TransactionTemplate transactionTemplate;
+  private final ReentrantLock claimLock = new ReentrantLock();
+
+  /**
+   * Creates the queue.
+   *
+   * @param repository job persistence
+   * @param retryPolicy retry decisions
+   * @param clock time source
+   * @param properties service configuration
+   * @param transactionTemplate used to run the claim in its own transaction
+   */
+  public PdfWorkQueue(
+      PdfWorkRepository repository,
+      RetryPolicy retryPolicy,
+      Clock clock,
+      PdfProperties properties,
+      TransactionTemplate transactionTemplate) {
+    this.repository = repository;
+    this.retryPolicy = retryPolicy;
+    this.clock = clock;
+    this.properties = properties;
+    this.transactionTemplate = transactionTemplate;
+  }
+
+  /**
+   * Requests a PDF for a document. A still pending job of the document absorbs the request; if the
+   * job already started, finished or failed, a new pending job is created. Re-reading the same
+   * changelog does not create further jobs.
+   *
+   * @param candidate document to render
+   * @param inputEventKey key of the changelog that requests the PDF
+   */
+  @Transactional
+  public void enqueue(DocumentCandidate candidate, String inputEventKey) {
+    Bucket bucket = candidate.bucket();
+    String sourceKey = candidate.sourceXmlKey();
+    if (repository.existsByBucketNameAndPrefixAndSourceXmlKeyAndLastInputEventKey(
+        bucket.name(), bucket.prefix(), sourceKey, inputEventKey)) {
+      return;
+    }
+    Instant now = clock.instant();
+    int merged =
+        repository.coalescePending(
+            bucket.name(), bucket.prefix(), sourceKey, inputEventKey, now, PdfWorkStatus.PENDING);
+    if (merged == 0) {
+      repository.save(PdfWork.pending(bucket, sourceKey, inputEventKey, now));
+    }
+  }
+
+  /**
+   * Claims due jobs for workers: marks them as processing, counts the attempt and sets a lease.
+   * Jobs whose lease expired (for example after a pod restart) are claimed again.
+   *
+   * @param limit maximum number of jobs
+   * @return the claimed jobs
+   */
+  public List<PdfWork> claim(int limit) {
+    claimLock.lock();
+    try {
+      return transactionTemplate.execute(status -> claimDue(limit));
+    } finally {
+      claimLock.unlock();
+    }
+  }
+
+  private List<PdfWork> claimDue(int limit) {
+    Instant now = clock.instant();
+    List<PdfWork> due = repository.lockDue(now, limit);
+    due.forEach(work -> work.startAttempt(now, now.plus(properties.leaseDuration())));
+    return repository.saveAll(due);
+  }
+
+  /**
+   * Records a successful PDF upload; the job now waits for its PDF changelog.
+   *
+   * @param id job id
+   */
+  @Transactional
+  public void markUploaded(UUID id) {
+    load(id).markUploaded(clock.instant());
+  }
+
+  /**
+   * Finishes a job whose source file disappeared, without retry.
+   *
+   * @param id job id
+   */
+  @Transactional
+  public void markSourceMissing(UUID id) {
+    load(id).markSourceMissing(clock.instant());
+  }
+
+  /**
+   * Handles a failed attempt: schedules a retry or, when exhausted or when a newer pending job of
+   * the same document already exists, finally fails the job.
+   *
+   * @param id job id
+   * @param error the failure
+   */
+  @Transactional
+  public void markFailed(UUID id, Throwable error) {
+    PdfWork work = load(id);
+    Instant now = clock.instant();
+    String message = String.valueOf(error);
+    Optional<Instant> next = retryPolicy.nextAttempt(work.getAttemptCount(), now);
+    boolean superseded =
+        repository.existsByBucketNameAndPrefixAndSourceXmlKeyAndStatus(
+            work.getBucketName(), work.getPrefix(), work.getSourceXmlKey(), PdfWorkStatus.PENDING);
+    if (next.isPresent() && !superseded) {
+      work.scheduleRetry(message, next.get(), now);
+    } else {
+      work.markFailed(message, now);
+      log.atWarn("work.pdf-work-queue.document-failed")
+          .addKeyValue(LoggingKeys.BUCKET_NAME, work.getBucketName())
+          .addKeyValue(LoggingKeys.SOURCE_KEY, work.getSourceXmlKey())
+          .addMdcArgument(LoggingKeys.ATTEMPT_COUNT, work.getAttemptCount())
+          .log("PDF creation finally failed after {} attempts.");
+    }
+  }
+
+  /**
+   * Lists uploaded PDFs of a bucket that wait for publication in a PDF changelog.
+   *
+   * @param bucket bucket to look up
+   * @return jobs in status {@code PDF_UPLOADED}
+   */
+  @Transactional(readOnly = true)
+  public List<PdfWork> findUploaded(Bucket bucket) {
+    return repository.findByBucketNameAndPrefixAndStatus(
+        bucket.name(), bucket.prefix(), PdfWorkStatus.PDF_UPLOADED);
+  }
+
+  /**
+   * Whether the bucket still has due or running jobs. Pending retries in the future do not count.
+   *
+   * @param bucket bucket to look up
+   * @return true if work is due or running
+   */
+  @Transactional(readOnly = true)
+  public boolean hasOpenWork(Bucket bucket) {
+    return repository.hasOpenWork(
+        bucket.name(),
+        bucket.prefix(),
+        clock.instant(),
+        PdfWorkStatus.PENDING,
+        PdfWorkStatus.PROCESSING);
+  }
+
+  /**
+   * Completes jobs whose PDF paths were published in a PDF changelog.
+   *
+   * @param ids job ids
+   */
+  @Transactional
+  public void markDone(Collection<UUID> ids) {
+    Instant now = clock.instant();
+    repository.findAllById(ids).forEach(work -> work.markDone(now));
+  }
+
+  private PdfWork load(UUID id) {
+    return repository
+        .findById(id)
+        .orElseThrow(() -> new RisException("Unknown PDF work item " + id));
+  }
+}

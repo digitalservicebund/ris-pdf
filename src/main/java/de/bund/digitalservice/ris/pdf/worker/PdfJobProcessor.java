@@ -1,0 +1,84 @@
+package de.bund.digitalservice.ris.pdf.worker;
+
+import de.bund.digitalservice.ris.pdf.common.api.LoggingKeys;
+import de.bund.digitalservice.ris.pdf.common.api.RisException;
+import de.bund.digitalservice.ris.pdf.config.Bucket;
+import de.bund.digitalservice.ris.pdf.config.BucketRegistry;
+import de.bund.digitalservice.ris.pdf.publish.PdfChangelogPublisher;
+import de.bund.digitalservice.ris.pdf.render.HtmlRendererRegistry;
+import de.bund.digitalservice.ris.pdf.render.WeasyPrintClient;
+import de.bund.digitalservice.ris.pdf.storage.PublicationStorage;
+import de.bund.digitalservice.ris.pdf.storage.PublicationStorageFactory;
+import de.bund.digitalservice.ris.pdf.work.PdfWork;
+import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
+import java.io.IOException;
+import java.io.InputStream;
+import lombok.CustomLog;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+/** Creates the PDF of one claimed job and reports the outcome to the queue. */
+@Component
+@CustomLog
+@RequiredArgsConstructor
+public class PdfJobProcessor {
+
+  private final BucketRegistry registry;
+  private final PublicationStorageFactory storageFactory;
+  private final HtmlRendererRegistry rendererRegistry;
+  private final WeasyPrintClient weasyPrintClient;
+  private final PdfWorkQueue queue;
+  private final PdfChangelogPublisher publisher;
+
+  /**
+   * Renders and uploads the PDF. Failures are recorded in the queue and never thrown. The source
+   * XML is checked again after rendering; if it was deleted meanwhile, nothing is uploaded and the
+   * job ends as source missing without retry.
+   *
+   * @param work claimed job
+   */
+  public void process(PdfWork work) {
+    Bucket bucket = null;
+    try {
+      bucket = registry.get(work.getBucketName(), work.getPrefix());
+      PublicationStorage storage = storageFactory.forBucket(bucket);
+      String html;
+      try (InputStream xml = storage.open(work.getSourceXmlKey())) {
+        html =
+            rendererRegistry
+                .forType(bucket.documentType())
+                .toHtml(bucket, work.getSourceXmlKey(), xml);
+      }
+      byte[] pdf = weasyPrintClient.toPdfA2a(html);
+      if (storage.exists(work.getSourceXmlKey())) {
+        storage.putPdf(work.pdfKey(), pdf);
+        queue.markUploaded(work.getId());
+      } else {
+        queue.markSourceMissing(work.getId());
+      }
+    } catch (IOException | RuntimeException e) {
+      log.atWarn("worker.pdf-job-processor.failed")
+          .addKeyValue(LoggingKeys.BUCKET_NAME, work.getBucketName())
+          .addKeyValue(LoggingKeys.SOURCE_KEY, work.getSourceXmlKey())
+          .addMdcArgument(LoggingKeys.ATTEMPT_COUNT, work.getAttemptCount())
+          .setCauseArgument(e)
+          .log("PDF creation failed in attempt {}: {}");
+      queue.markFailed(work.getId(), e);
+    }
+    flushIfIdle(bucket);
+  }
+
+  private void flushIfIdle(Bucket bucket) {
+    if (bucket == null) {
+      return;
+    }
+    try {
+      publisher.flushIfIdle(bucket);
+    } catch (RisException e) {
+      log.atError("worker.pdf-job-processor.flush-failed")
+          .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())
+          .setCauseArgument(e)
+          .log("Publishing the PDF changelog failed, retrying with the next scheduled flush: {}");
+    }
+  }
+}

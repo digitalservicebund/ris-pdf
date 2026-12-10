@@ -25,6 +25,13 @@ java {
 
 repositories {
     mavenCentral()
+    maven {
+        url = uri("https://maven.pkg.github.com/digitalservicebund/ris-html-transformation")
+        credentials {
+            username = System.getenv("GH_PACKAGES_REPOSITORY_USER")
+            password = System.getenv("GH_PACKAGES_REPOSITORY_TOKEN")
+        }
+    }
 }
 
 val mockitoAgent = configurations.create("mockitoAgent")
@@ -35,9 +42,14 @@ dependencies {
     implementation(libs.spring.boot.starter.web)
     implementation(libs.spring.boot.starter.actuator)
     implementation(libs.spring.boot.starter.validation)
+    implementation(libs.spring.boot.starter.data.jpa)
+    implementation(libs.spring.boot.starter.flyway)
+    implementation(libs.flyway.postgresql)
+    runtimeOnly(libs.postgresql)
     implementation(libs.spring.cloud.starter.kubernetes.client.config)
 
     implementation(libs.s3)
+    implementation(libs.ris.html.transformation)
     implementation(libs.apache.client)
     implementation(libs.netty.nio.client)
 
@@ -58,6 +70,7 @@ dependencies {
     testImplementation(platform(libs.testcontainers.bom))
     testImplementation(libs.testcontainers.junit.jupiter)
     testImplementation(libs.archunit.junit5)
+    testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.s3mock.testcontainers)
     testImplementation(libs.xmlunit.assertj3)
 

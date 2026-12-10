@@ -1,0 +1,54 @@
+package de.bund.digitalservice.ris.pdf.worker;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import de.bund.digitalservice.ris.pdf.util.TestFixtures;
+import de.bund.digitalservice.ris.pdf.work.PdfWork;
+import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Issue;
+import java.util.List;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@Epic("RISDEV-9854")
+@ExtendWith(MockitoExtension.class)
+class PdfWorkerPoolTest {
+
+  @Mock private PdfWorkQueue queue;
+  @Mock private PdfJobProcessor processor;
+  @Mock private PdfWork work;
+
+  @Nested
+  class ProcessNext {
+
+    @Test
+    @Issue("RISDEV-13410")
+    void testWhenProcessNextGivenDueJobThenItIsProcessed() {
+      when(queue.claim(1)).thenReturn(List.of(work));
+      var pool = new PdfWorkerPool(queue, processor, TestFixtures.properties());
+
+      assertThat(pool.processNext()).isTrue();
+
+      verify(processor).process(work);
+    }
+
+    @Test
+    @Issue("RISDEV-13410")
+    void testWhenProcessNextGivenNoDueJobThenNothingIsProcessed() {
+      when(queue.claim(1)).thenReturn(List.of());
+      var pool = new PdfWorkerPool(queue, processor, TestFixtures.properties());
+
+      assertThat(pool.processNext()).isFalse();
+
+      verify(processor, never()).process(any());
+    }
+  }
+}

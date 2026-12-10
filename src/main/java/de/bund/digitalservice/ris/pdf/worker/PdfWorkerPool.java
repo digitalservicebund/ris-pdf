@@ -1,0 +1,122 @@
+package de.bund.digitalservice.ris.pdf.worker;
+
+import de.bund.digitalservice.ris.pdf.config.PdfProperties;
+import de.bund.digitalservice.ris.pdf.work.PdfWork;
+import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import lombok.CustomLog;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.SmartLifecycle;
+import org.springframework.stereotype.Component;
+
+/** Runs the configured number of workers that claim and process jobs until shutdown. */
+@Component
+@CustomLog
+@ConditionalOnProperty(
+    name = "ris.pdf.scheduling-enabled",
+    havingValue = "true",
+    matchIfMissing = true)
+public class PdfWorkerPool implements SmartLifecycle {
+
+  private static final Duration IDLE_WAIT = Duration.ofSeconds(2);
+  private static final Duration SHUTDOWN_WAIT = Duration.ofSeconds(30);
+
+  private final PdfWorkQueue queue;
+  private final PdfJobProcessor processor;
+  private final int workerCount;
+  private volatile boolean running;
+  private ExecutorService executor;
+
+  /**
+   * Creates the pool.
+   *
+   * @param queue job queue
+   * @param processor processes a single job
+   * @param properties service configuration
+   */
+  public PdfWorkerPool(PdfWorkQueue queue, PdfJobProcessor processor, PdfProperties properties) {
+    this.queue = queue;
+    this.processor = processor;
+    this.workerCount = properties.workerCount();
+  }
+
+  /**
+   * Claims and processes one job.
+   *
+   * @return true if a job was processed, false if none was due
+   */
+  public boolean processNext() {
+    List<PdfWork> claimed = queue.claim(1);
+    if (claimed.isEmpty()) {
+      return false;
+    }
+    processor.process(claimed.getFirst());
+    return true;
+  }
+
+  @Override
+  public synchronized void start() {
+    if (running) {
+      return;
+    }
+    running = true;
+    executor =
+        Executors.newFixedThreadPool(
+            workerCount, Thread.ofPlatform().name("pdf-worker-", 1).factory());
+    for (int i = 0; i < workerCount; i++) {
+      executor.execute(this::workLoop);
+    }
+  }
+
+  @Override
+  public synchronized void stop() {
+    running = false;
+    if (executor == null) {
+      return;
+    }
+    executor.shutdown();
+    try {
+      if (!executor.awaitTermination(SHUTDOWN_WAIT.toSeconds(), TimeUnit.SECONDS)) {
+        executor.shutdownNow();
+      }
+    } catch (InterruptedException e) {
+      executor.shutdownNow();
+      Thread.currentThread().interrupt();
+    }
+  }
+
+  @Override
+  public boolean isRunning() {
+    return running;
+  }
+
+  private void workLoop() {
+    while (running) {
+      try {
+        if (!processNext()) {
+          Thread.sleep(IDLE_WAIT);
+        }
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        return;
+      } catch (RuntimeException e) {
+        log.atError("worker.pdf-worker-pool.loop-failed")
+            .setCauseArgument(e)
+            .log("Worker iteration failed: {}");
+        sleepQuietly();
+      }
+    }
+  }
+
+  private void sleepQuietly() {
+    try {
+      Thread.sleep(IDLE_WAIT);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
+  }
+}

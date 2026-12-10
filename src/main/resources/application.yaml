@@ -1,6 +1,14 @@
 spring:
   application:
     name: ris-pdf
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ris-pdf}
+    username: ${DB_USER:}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
 
 management:
   endpoints:

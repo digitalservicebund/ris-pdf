@@ -17,6 +17,7 @@ spring-cloud-starter-kubernetes-client-config = "5.1.0"
 jackson = "2.23.0"
 guava = "33.8.0-jre"
 boundycastle = "1.87"
+ris-html-transformation="0.0.25"
 
 [libraries]
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "springBoot" }
@@ -25,10 +26,15 @@ spring-boot-starter = { module = "org.springframework.boot:spring-boot-starter" 
 spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }
 spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+spring-boot-starter-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa" }
+spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }
 spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
 spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
 
 spring-cloud-starter-kubernetes-client-config = { module = "org.springframework.cloud:spring-cloud-starter-kubernetes-client-config", version.ref = "spring-cloud-starter-kubernetes-client-config" }
+
+flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
+postgresql = { module = "org.postgresql:postgresql" }
 
 s3 = { module = "software.amazon.awssdk:s3", version.ref = "s3" }
 netty-nio-client = { module = "software.amazon.awssdk:netty-nio-client", version.ref = "s3"}
@@ -38,6 +44,7 @@ zip4j = { module = "net.lingala.zip4j:zip4j", version.ref = "zip4j" }
 saxon = { module = "net.sf.saxon:Saxon-HE", version.ref = "saxon" }
 
 testcontainers-bom = { module = "org.testcontainers:testcontainers-bom", version.ref = "testcontainers" }
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
 testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-junit-jupiter" }
 
 logback-classic = { module = "ch.qos.logback:logback-classic" }
@@ -60,6 +67,7 @@ guava = { module = "com.google.guava:guava", version.ref = "guava"}
 
 # CVE-2026-5588
 boundycastle = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref="boundycastle"}
+ris-html-transformation = { module = "de.bund.digitalservice:ris-html-transformation", version.ref = "ris-html-transformation"}
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }
