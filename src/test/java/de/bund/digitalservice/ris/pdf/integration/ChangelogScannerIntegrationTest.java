@@ -36,7 +36,7 @@ class ChangelogScannerIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenScanGivenNoCheckpointThenAllChangelogsAreProcessedButOnlyCanonicalDocumentsQueued() {
+  void testWhenScanGivenNoCheckpointThenAllChangelogsAreProcessedButOnlyDocumentationUnitsQueued() {
     putObject(C1, "{\"changed\":[\"V1/A/A.xml\",\"V1/A/image.png\"],\"deleted\":[\"V1/D/D.xml\"]}");
     putObject(C2, "{\"changed\":[\"V1/B/B.xml\"]}");
     putObject(PDF_CHANGELOG, "{\"changed\":[\"V1/P/P.pdf\"]}");

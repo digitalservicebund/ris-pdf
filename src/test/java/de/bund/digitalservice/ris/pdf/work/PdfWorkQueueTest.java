@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.DocumentType;
-import de.bund.digitalservice.ris.pdf.document.DocumentCandidate;
+import de.bund.digitalservice.ris.pdf.document.DocumentationUnit;
 import de.bund.digitalservice.ris.pdf.util.TestFixtures;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Issue;
@@ -38,7 +38,7 @@ class PdfWorkQueueTest {
   @Mock private TransactionTemplate transactionTemplate;
 
   private final Bucket bucket = new Bucket(DocumentType.CASELAW, "bucket", "V1/");
-  private final DocumentCandidate candidate = new DocumentCandidate(bucket, "V1/A/A.xml");
+  private final DocumentationUnit documentationUnit = new DocumentationUnit(bucket, "V1/A/A.xml");
   private PdfWorkQueue queue;
 
   @BeforeEach
@@ -63,7 +63,7 @@ class PdfWorkQueueTest {
               "bucket", "V1/", "V1/A/A.xml", "V1/changelogs/c1.json", NOW, PdfWorkStatus.PENDING))
           .thenReturn(0);
 
-      queue.enqueue(candidate, "V1/changelogs/c1.json");
+      queue.enqueue(documentationUnit, "V1/changelogs/c1.json");
 
       var captor = ArgumentCaptor.forClass(PdfWork.class);
       verify(repository).save(captor.capture());
@@ -79,7 +79,7 @@ class PdfWorkQueueTest {
               anyString(), anyString(), anyString(), anyString(), any(), any()))
           .thenReturn(1);
 
-      queue.enqueue(candidate, "V1/changelogs/c2.json");
+      queue.enqueue(documentationUnit, "V1/changelogs/c2.json");
 
       verify(repository, never()).save(any());
     }
@@ -91,7 +91,7 @@ class PdfWorkQueueTest {
               "bucket", "V1/", "V1/A/A.xml", "V1/changelogs/c1.json"))
           .thenReturn(true);
 
-      queue.enqueue(candidate, "V1/changelogs/c1.json");
+      queue.enqueue(documentationUnit, "V1/changelogs/c1.json");
 
       verify(repository, never()).save(any());
       verify(repository, never())

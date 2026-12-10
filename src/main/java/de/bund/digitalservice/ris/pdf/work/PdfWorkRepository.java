@@ -16,7 +16,7 @@ public interface PdfWorkRepository extends JpaRepository<PdfWork, UUID> {
    *
    * @param bucketName bucket name
    * @param prefix key prefix
-   * @param sourceXmlKey canonical XML key
+   * @param sourceXmlKey documentation unit XML key
    * @param lastInputEventKey changelog key
    * @return true if such a job exists
    */
@@ -28,7 +28,7 @@ public interface PdfWorkRepository extends JpaRepository<PdfWork, UUID> {
    *
    * @param bucketName bucket name
    * @param prefix key prefix
-   * @param sourceXmlKey canonical XML key
+   * @param sourceXmlKey documentation unit XML key
    * @param status status to look for
    * @return true if such a job exists
    */
@@ -41,7 +41,7 @@ public interface PdfWorkRepository extends JpaRepository<PdfWork, UUID> {
    *
    * @param bucketName bucket name
    * @param prefix key prefix
-   * @param sourceXmlKey canonical XML key
+   * @param sourceXmlKey documentation unit XML key
    * @param inputEventKey changelog that requested the PDF
    * @param now time of the update
    * @param pending the {@code PENDING} status

@@ -7,7 +7,7 @@ import de.bund.digitalservice.ris.pdf.common.api.LoggingKeys;
 import de.bund.digitalservice.ris.pdf.common.api.RisException;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.BucketRegistry;
-import de.bund.digitalservice.ris.pdf.document.CanonicalDocumentResolver;
+import de.bund.digitalservice.ris.pdf.document.DocumentationUnitResolver;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
@@ -17,7 +17,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Reads new changelogs in S3 key order and turns changed canonical documents into queued PDF jobs.
+ * Reads new changelogs in S3 key order and turns changed documentation units into queued PDF jobs.
  * The checkpoint only moves forward after a changelog was taken over completely.
  */
 @Component
@@ -28,7 +28,7 @@ public class ChangelogScanner {
   private final BucketRegistry registry;
   private final BucketStateService bucketState;
   private final ChangelogReader reader;
-  private final CanonicalDocumentResolver resolver;
+  private final DocumentationUnitResolver resolver;
   private final FullBucketScanner fullBucketScanner;
   private final PdfWorkQueue queue;
 
@@ -74,8 +74,8 @@ public class ChangelogScanner {
           .forEach(path ->
               resolver
                   .resolve(bucket, path)
-                  .ifPresent(candidate -> {
-                    queue.enqueue(candidate, changelogKey);
+                  .ifPresent(documentationUnit -> {
+                    queue.enqueue(documentationUnit, changelogKey);
                     resolved.incrementAndGet();
                   }));
       bucketState.advanceCheckpoint(bucket, changelogKey);
@@ -83,7 +83,7 @@ public class ChangelogScanner {
           .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())
           .addMdcArgument(LoggingKeys.CHANGELOG_KEY, changelogKey)
           .addMdcArgument(LoggingKeys.NUMBER_OF_CHANGED_ENTRIES, content.changed().size())
-          .addMdcArgument(LoggingKeys.NUMBER_OF_RESOLVED_DOCUMENTS, resolved.get())
+          .addMdcArgument(LoggingKeys.NUMBER_OF_RESOLVED_DOCUMENTATION_UNITS, resolved.get())
           .log("Processed changelog {} with {} changed entries; resolved {} documents.");
     }
   }

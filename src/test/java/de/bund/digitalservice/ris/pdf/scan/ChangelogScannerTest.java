@@ -16,8 +16,8 @@ import de.bund.digitalservice.ris.pdf.common.api.RisException;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.BucketRegistry;
 import de.bund.digitalservice.ris.pdf.config.DocumentType;
-import de.bund.digitalservice.ris.pdf.document.CanonicalDocumentResolver;
-import de.bund.digitalservice.ris.pdf.document.DocumentCandidate;
+import de.bund.digitalservice.ris.pdf.document.DocumentationUnit;
+import de.bund.digitalservice.ris.pdf.document.DocumentationUnitResolver;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Issue;
@@ -54,7 +54,7 @@ class ChangelogScannerTest {
             registry,
             bucketState,
             reader,
-            new CanonicalDocumentResolver(),
+            new DocumentationUnitResolver(),
             fullBucketScanner,
             queue);
   }
@@ -82,9 +82,9 @@ class ChangelogScannerTest {
       scanner.scan(bucket);
 
       var order = inOrder(queue, bucketState);
-      order.verify(queue).enqueue(new DocumentCandidate(bucket, "V1/A/A.xml"), C1);
+      order.verify(queue).enqueue(new DocumentationUnit(bucket, "V1/A/A.xml"), C1);
       order.verify(bucketState).advanceCheckpoint(bucket, C1);
-      order.verify(queue).enqueue(new DocumentCandidate(bucket, "V1/B/B.xml"), C2);
+      order.verify(queue).enqueue(new DocumentationUnit(bucket, "V1/B/B.xml"), C2);
       order.verify(bucketState).advanceCheckpoint(bucket, C2);
     }
 

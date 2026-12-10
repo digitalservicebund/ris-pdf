@@ -4,7 +4,7 @@ import de.bund.digitalservice.ris.pdf.common.api.LoggingKeys;
 import de.bund.digitalservice.ris.pdf.common.api.RisException;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.PdfProperties;
-import de.bund.digitalservice.ris.pdf.document.DocumentCandidate;
+import de.bund.digitalservice.ris.pdf.document.DocumentationUnit;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
@@ -55,17 +55,17 @@ public class PdfWorkQueue {
   }
 
   /**
-   * Requests a PDF for a document. A still pending job of the document absorbs the request; if the
-   * job already started, finished or failed, a new pending job is created. Re-reading the same
-   * changelog does not create further jobs.
+   * Requests a PDF for a documentation unit. A still pending job for the unit absorbs the request;
+   * if the job already started, finished or failed, a new pending job is created. Re-reading the
+   * same changelog does not create further jobs.
    *
-   * @param candidate document to render
+   * @param documentationUnit unit to render
    * @param inputEventKey key of the changelog that requests the PDF
    */
   @Transactional
-  public void enqueue(DocumentCandidate candidate, String inputEventKey) {
-    Bucket bucket = candidate.bucket();
-    String sourceKey = candidate.sourceXmlKey();
+  public void enqueue(DocumentationUnit documentationUnit, String inputEventKey) {
+    Bucket bucket = documentationUnit.bucket();
+    String sourceKey = documentationUnit.sourceXmlKey();
     if (repository.existsByBucketNameAndPrefixAndSourceXmlKeyAndLastInputEventKey(
         bucket.name(), bucket.prefix(), sourceKey, inputEventKey)) {
       log.atDebug("work.pdf-work-queue.duplicate-changelog-ignored")

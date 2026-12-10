@@ -11,19 +11,19 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @Epic("RISDEV-9854")
-class CanonicalDocumentResolverTest {
+class DocumentationUnitResolverTest {
 
-  private final CanonicalDocumentResolver resolver = new CanonicalDocumentResolver();
+  private final DocumentationUnitResolver resolver = new DocumentationUnitResolver();
   private final Bucket caselaw = new Bucket(DocumentType.CASELAW, "cl", "V1/");
   private final Bucket norms = new Bucket(DocumentType.NORMS, "n", "V1/");
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenResolveGivenCanonicalXmlThenCandidateWithPdfKey() {
-    var candidate = resolver.resolve(caselaw, "V1/KORE1/KORE1.xml").orElseThrow();
+  void testWhenResolveGivenDocumentationUnitXmlThenUnitWithPdfKey() {
+    var documentationUnit = resolver.resolve(caselaw, "V1/KORE1/KORE1.xml").orElseThrow();
 
-    assertThat(candidate.sourceXmlKey()).isEqualTo("V1/KORE1/KORE1.xml");
-    assertThat(candidate.pdfKey()).isEqualTo("V1/KORE1/KORE1.pdf");
+    assertThat(documentationUnit.sourceXmlKey()).isEqualTo("V1/KORE1/KORE1.xml");
+    assertThat(documentationUnit.pdfKey()).isEqualTo("V1/KORE1/KORE1.pdf");
   }
 
   @ParameterizedTest
@@ -39,7 +39,7 @@ class CanonicalDocumentResolverTest {
         "KORE1/KORE1.xml",
         "V1/changelogs/2026-10-20T04:40:59Z.json"
       })
-  void testWhenResolveGivenNonCanonicalKeyThenEmpty(String key) {
+  void testWhenResolveGivenNonDocumentationUnitKeyThenEmpty(String key) {
     assertThat(resolver.resolve(caselaw, key)).isEmpty();
   }
 

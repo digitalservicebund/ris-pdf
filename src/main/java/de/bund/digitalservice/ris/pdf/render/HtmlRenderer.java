@@ -4,7 +4,7 @@ import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.DocumentType;
 import java.io.InputStream;
 
-/** Converts the canonical XML of one document type into print-ready HTML. */
+/** Converts the documentation unit XML of one document type into print-ready HTML. */
 public interface HtmlRenderer {
 
   /**
@@ -19,8 +19,8 @@ public interface HtmlRenderer {
    * Renders the document. Referenced resources such as images are loaded from the same bucket.
    *
    * @param bucket bucket containing the document
-   * @param sourceXmlKey full key of the canonical XML
-   * @param xml content of the canonical XML; closed by the caller
+   * @param sourceXmlKey full key of the documentation unit XML
+   * @param xml content of the documentation unit XML; closed by the caller
    * @return the HTML document
    */
   String toHtml(Bucket bucket, String sourceXmlKey, InputStream xml);

@@ -49,7 +49,7 @@ public class PdfWork {
    * Creates a new pending job that is due immediately.
    *
    * @param bucket bucket containing the source
-   * @param sourceXmlKey canonical XML key
+   * @param sourceXmlKey documentation unit XML key
    * @param inputEventKey changelog that triggered the job
    * @param now creation time
    * @return the new job
