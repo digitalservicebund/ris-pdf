@@ -26,22 +26,35 @@ class BucketRegistryTest {
   @Test
   @Issue("RISDEV-13410")
   void testWhenActiveBucketsGivenConfiguredTypesThenOnlyThoseAreReturned() {
-    var config = new BucketConfig("ds-ris-cl-ldml-prod", null, null, "key", "secret", null);
+    var config =
+        new BucketConfig(
+            "ds-ris-cl-ldml-prod", "", "http://localhost:9000", "key", "secret", "eu-de");
     var registry = new BucketRegistry(properties(Map.of(DocumentType.CASELAW, config)));
 
     assertThat(registry.activeBuckets())
-        .containsExactly(new Bucket(DocumentType.CASELAW, "ds-ris-cl-ldml-prod", "V1/"));
+        .containsExactly(new Bucket(DocumentType.CASELAW, "ds-ris-cl-ldml-prod", ""));
+    assertThat(registry.activeBuckets().getFirst().changelogPrefix()).isEqualTo("changelogs/");
   }
 
   @Test
   @Issue("RISDEV-13410")
   void testWhenConfigOfGivenBucketThenCredentialsAreReturnedButNotInToString() {
-    var config = new BucketConfig("bucket", "V2", null, "key", "secret", null);
+    var config =
+        new BucketConfig("bucket", "V2/", "http://localhost:9000", "key", "secret", "eu-de");
     var registry = new BucketRegistry(properties(Map.of(DocumentType.NORMS, config)));
     var bucket = registry.get("bucket", "V2/");
 
     assertThat(registry.configOf(bucket).secretAccessKey()).isEqualTo("secret");
     assertThat(config.toString()).doesNotContain("secret").doesNotContain("key");
     assertThat(bucket.changelogPrefix()).isEqualTo("V2/changelogs/");
+  }
+
+  @Test
+  @Issue("RISDEV-13410")
+  void testWhenBucketConfigGivenPrefixWithoutSlashThenPrefixIsNotNormalized() {
+    var config =
+        new BucketConfig("bucket", "V2", "http://localhost:9000", "key", "secret", "eu-de");
+
+    assertThat(config.prefix()).isEqualTo("V2");
   }
 }

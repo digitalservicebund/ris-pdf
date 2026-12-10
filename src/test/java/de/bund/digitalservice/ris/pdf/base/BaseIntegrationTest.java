@@ -104,8 +104,10 @@ public abstract class BaseIntegrationTest {
     registry.add("spring.datasource.username", POSTGRES::getUsername);
     registry.add("spring.datasource.password", POSTGRES::getPassword);
     registry.add("ris.pdf.buckets.CASELAW.name", () -> BUCKET);
+    registry.add("ris.pdf.buckets.CASELAW.prefix", () -> "V1/");
     registry.add("ris.pdf.buckets.CASELAW.access-key-id", () -> "key");
     registry.add("ris.pdf.buckets.CASELAW.secret-access-key", () -> "secret");
+    registry.add("ris.pdf.buckets.CASELAW.region", () -> "eu-de");
     registry.add("ris.pdf.buckets.CASELAW.endpoint", S3::getHttpEndpoint);
     registry.add(
         "ris.pdf.weasy-print.url", () -> "http://localhost:" + WEASYPRINT.getAddress().getPort());

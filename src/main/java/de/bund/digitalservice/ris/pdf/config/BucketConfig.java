@@ -1,39 +1,26 @@
 package de.bund.digitalservice.ris.pdf.config;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * Configuration of one publication bucket. Credentials come from mounted secrets and must never be
  * logged.
  *
  * @param name S3 bucket name
- * @param prefix key prefix, defaults to {@code V1/}
- * @param endpoint optional S3 endpoint override
+ * @param prefix key prefix as configured; may be empty and is not normalized
+ * @param endpoint required S3 endpoint
  * @param accessKeyId dedicated access key of this bucket
  * @param secretAccessKey dedicated secret key of this bucket
- * @param region S3 region, defaults to {@code eu-de}
+ * @param region required S3 region
  */
 public record BucketConfig(
     @NotBlank String name,
-    String prefix,
-    String endpoint,
+    @NotNull String prefix,
+    @NotBlank String endpoint,
     @NotBlank String accessKeyId,
     @NotBlank String secretAccessKey,
-    String region) {
-
-  private static final String DEFAULT_PREFIX = "V1/";
-  private static final String DEFAULT_REGION = "eu-de";
-
-  public BucketConfig {
-    if (region == null || region.isBlank()) {
-      region = DEFAULT_REGION;
-    }
-    if (prefix == null || prefix.isBlank()) {
-      prefix = DEFAULT_PREFIX;
-    } else if (!prefix.endsWith("/")) {
-      prefix = prefix + "/";
-    }
-  }
+    @NotBlank String region) {
 
   @Override
   public String toString() {

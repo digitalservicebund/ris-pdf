@@ -5,12 +5,12 @@ package de.bund.digitalservice.ris.pdf.config;
  *
  * @param documentType document type stored in the bucket
  * @param name S3 bucket name
- * @param prefix key prefix, always ending with {@code /} (for example {@code V1/})
+ * @param prefix configured key prefix as provided; may be empty
  */
 public record Bucket(DocumentType documentType, String name, String prefix) {
 
   /**
-   * Prefix under which input and PDF changelogs are stored.
+   * Prefix under which changelogs are stored.
    *
    * @return the changelog prefix, for example {@code V1/changelogs/}
    */

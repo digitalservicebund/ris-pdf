@@ -45,10 +45,9 @@ public class PublicationStorageFactory {
             .region(Region.of(config.region()))
             .credentialsProvider(
                 StaticCredentialsProvider.create(
-                    AwsBasicCredentials.create(config.accessKeyId(), config.secretAccessKey())));
-    if (config.endpoint() != null && !config.endpoint().isBlank()) {
-      builder.endpointOverride(URI.create(config.endpoint())).forcePathStyle(true);
-    }
+                    AwsBasicCredentials.create(config.accessKeyId(), config.secretAccessKey())))
+            .endpointOverride(URI.create(config.endpoint()))
+            .forcePathStyle(true);
     return new PublicationStorage(builder.build(), bucket.name());
   }
 }

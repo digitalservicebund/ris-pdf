@@ -15,7 +15,8 @@ public final class TestFixtures {
     return properties(
         Map.of(
             DocumentType.CASELAW,
-            new BucketConfig("ds-ris-cl-ldml-test", null, null, "key", "secret", null)));
+            new BucketConfig(
+                "ds-ris-cl-ldml-test", "", "http://localhost:9000", "key", "secret", "eu-de")));
   }
 
   public static PdfProperties properties(Map<DocumentType, BucketConfig> buckets) {
