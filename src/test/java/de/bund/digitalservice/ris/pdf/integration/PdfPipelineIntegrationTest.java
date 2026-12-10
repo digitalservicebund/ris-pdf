@@ -15,6 +15,7 @@ import de.bund.digitalservice.ris.pdf.render.WeasyPrintClient;
 import de.bund.digitalservice.ris.pdf.scan.ChangelogScanner;
 import de.bund.digitalservice.ris.pdf.work.PdfWork;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
+import de.bund.digitalservice.ris.pdf.work.PdfWorkStatus;
 import de.bund.digitalservice.ris.pdf.worker.PdfJobProcessor;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Issue;
@@ -77,8 +78,9 @@ class PdfPipelineIntegrationTest extends BaseIntegrationTest {
 
     assertThat(keysWithSuffix(".pdf")).containsExactly("V1/A/A.pdf", "V1/B/B.pdf");
     assertThat(keysWithSuffix("-pdf.json")).hasSize(1);
-    assertThat(jdbcTemplate.queryForList("SELECT status FROM pdf_document_work", String.class))
-        .containsOnly("DONE");
+    assertThat(pdfWorkRepository.findAll())
+        .extracting(PdfWork::getStatus)
+        .containsOnly(PdfWorkStatus.DONE);
   }
 
   @Test
@@ -97,7 +99,8 @@ class PdfPipelineIntegrationTest extends BaseIntegrationTest {
 
     assertThat(keysWithSuffix(".pdf")).isEmpty();
     assertThat(keysWithSuffix("-pdf.json")).isEmpty();
-    assertThat(jdbcTemplate.queryForList("SELECT status FROM pdf_document_work", String.class))
-        .containsExactly("SOURCE_MISSING");
+    assertThat(pdfWorkRepository.findAll())
+        .extracting(PdfWork::getStatus)
+        .containsExactly(PdfWorkStatus.SOURCE_MISSING);
   }
 }

@@ -1,20 +1,33 @@
 package de.bund.digitalservice.ris.pdf.base;
 
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.adobe.testing.s3mock.testcontainers.S3MockContainer;
 import com.sun.net.httpserver.HttpServer;
 import de.bund.digitalservice.ris.pdf.Application;
+import de.bund.digitalservice.ris.pdf.changelog.BucketStateRepository;
+import de.bund.digitalservice.ris.pdf.work.PdfWorkRepository;
 import io.qameta.allure.Epic;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -32,6 +45,7 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 @Epic("RISDEV-9854")
 @SpringBootTest(classes = Application.class)
 @Testcontainers
+@Import(BaseIntegrationTest.TestClockConfiguration.class)
 public abstract class BaseIntegrationTest {
 
   protected static final String BUCKET = "test-bucket";
@@ -42,6 +56,8 @@ public abstract class BaseIntegrationTest {
 
   protected static final List<String> WEASYPRINT_REQUESTS = new CopyOnWriteArrayList<>();
   protected static final byte[] FAKE_PDF = "%PDF-fake".getBytes(StandardCharsets.UTF_8);
+  private static final AtomicReference<Duration> CLOCK_OFFSET =
+      new AtomicReference<>(Duration.ZERO);
 
   private static final HttpServer WEASYPRINT = startFakeWeasyPrint();
 
@@ -79,7 +95,8 @@ public abstract class BaseIntegrationTest {
           .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build())
           .build();
 
-  @Autowired protected JdbcTemplate jdbcTemplate;
+  @Autowired protected PdfWorkRepository pdfWorkRepository;
+  @Autowired protected BucketStateRepository bucketStateRepository;
 
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
@@ -100,17 +117,36 @@ public abstract class BaseIntegrationTest {
   @BeforeEach
   void cleanState() {
     WEASYPRINT_REQUESTS.clear();
-    jdbcTemplate.update("DELETE FROM pdf_document_work");
-    jdbcTemplate.update("DELETE FROM pdf_bucket_state");
+    pdfWorkRepository.deleteAllInBatch();
+    bucketStateRepository.deleteAllInBatch();
     S3_CLIENT
         .listObjectsV2Paginator(ListObjectsV2Request.builder().bucket(BUCKET).build())
         .contents()
         .forEach(o -> S3_CLIENT.deleteObject(b -> b.bucket(BUCKET).key(o.key())));
+    CLOCK_OFFSET.set(Duration.ZERO);
+  }
+
+  /** Advances the application clock for tests that exercise retries and lease expiration. */
+  protected void advanceClock(Duration duration) {
+    CLOCK_OFFSET.updateAndGet(offset -> offset.plus(duration));
   }
 
   protected void putObject(String key, String content) {
     S3_CLIENT.putObject(
         PutObjectRequest.builder().bucket(BUCKET).key(key).build(),
         RequestBody.fromString(content));
+  }
+
+  @TestConfiguration(proxyBeanMethods = false)
+  static class TestClockConfiguration {
+
+    @Bean
+    @Primary
+    Clock testClock() {
+      Clock clock = mock(Clock.class);
+      when(clock.getZone()).thenReturn(ZoneOffset.UTC);
+      when(clock.instant()).thenAnswer(invocation -> Instant.now().plus(CLOCK_OFFSET.get()));
+      return clock;
+    }
   }
 }

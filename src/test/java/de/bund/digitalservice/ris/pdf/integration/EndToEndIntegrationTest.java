@@ -6,7 +6,9 @@ import de.bund.digitalservice.ris.pdf.base.BaseIntegrationTest;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.DocumentType;
 import de.bund.digitalservice.ris.pdf.scan.ChangelogScanner;
+import de.bund.digitalservice.ris.pdf.work.PdfWork;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
+import de.bund.digitalservice.ris.pdf.work.PdfWorkStatus;
 import de.bund.digitalservice.ris.pdf.worker.PdfJobProcessor;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Issue;
@@ -84,8 +86,9 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
     List<String> pdfChangelogs = keysWithSuffix("-pdf.json");
     assertThat(pdfChangelogs).hasSize(1);
     assertThat(read(pdfChangelogs.getFirst())).isEqualTo("{\"changed\":[\"" + PDF_KEY + "\"]}");
-    assertThat(jdbcTemplate.queryForList("SELECT status FROM pdf_document_work", String.class))
-        .containsExactly("DONE");
+    assertThat(pdfWorkRepository.findAll())
+        .extracting(PdfWork::getStatus)
+        .containsExactly(PdfWorkStatus.DONE);
   }
 
   @Test
@@ -108,7 +111,8 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
 
     assertThat(WEASYPRINT_REQUESTS).hasSize(2);
     assertThat(keysWithSuffix("-pdf.json")).hasSize(2);
-    assertThat(jdbcTemplate.queryForList("SELECT status FROM pdf_document_work", String.class))
-        .containsExactly("DONE", "DONE");
+    assertThat(pdfWorkRepository.findAll())
+        .extracting(PdfWork::getStatus)
+        .containsExactly(PdfWorkStatus.DONE, PdfWorkStatus.DONE);
   }
 }

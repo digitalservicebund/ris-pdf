@@ -8,8 +8,10 @@ import de.bund.digitalservice.ris.pdf.config.DocumentType;
 import de.bund.digitalservice.ris.pdf.document.DocumentCandidate;
 import de.bund.digitalservice.ris.pdf.work.PdfWork;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
+import de.bund.digitalservice.ris.pdf.work.PdfWorkStatus;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Issue;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -25,9 +27,8 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
   private final Bucket bucket = new Bucket(DocumentType.CASELAW, BUCKET, "V1/");
   private final DocumentCandidate candidate = new DocumentCandidate(bucket, SOURCE);
 
-  private long count(String status) {
-    return jdbcTemplate.queryForObject(
-        "SELECT count(*) FROM pdf_document_work WHERE status = ?", Long.class, status);
+  private long count(PdfWorkStatus status) {
+    return pdfWorkRepository.findAll().stream().filter(work -> work.getStatus() == status).count();
   }
 
   @Test
@@ -36,11 +37,8 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
     queue.enqueue(candidate, "c1");
     queue.enqueue(candidate, "c2");
 
-    assertThat(count("PENDING")).isEqualTo(1);
-    assertThat(
-            jdbcTemplate.queryForObject(
-                "SELECT last_input_event_key FROM pdf_document_work", String.class))
-        .isEqualTo("c2");
+    assertThat(count(PdfWorkStatus.PENDING)).isEqualTo(1);
+    assertThat(pdfWorkRepository.findAll().getFirst().getLastInputEventKey()).isEqualTo("c2");
   }
 
   @Test
@@ -50,8 +48,8 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
     queue.claim(10);
     queue.enqueue(candidate, "c1");
 
-    assertThat(count("PENDING")).isZero();
-    assertThat(count("PROCESSING")).isEqualTo(1);
+    assertThat(count(PdfWorkStatus.PENDING)).isZero();
+    assertThat(count(PdfWorkStatus.PROCESSING)).isEqualTo(1);
   }
 
   @Test
@@ -62,7 +60,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
     queue.enqueue(candidate, "c2");
 
     assertThat(claimed).hasSize(1);
-    assertThat(count("PENDING")).isEqualTo(1);
+    assertThat(count(PdfWorkStatus.PENDING)).isEqualTo(1);
     assertThat(queue.claim(10)).isEmpty();
 
     queue.markUploaded(claimed.getFirst().getId());
@@ -75,7 +73,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
   void testWhenClaimGivenExpiredLeaseThenJobIsClaimedAgain() {
     queue.enqueue(candidate, "c1");
     queue.claim(10);
-    jdbcTemplate.update("UPDATE pdf_document_work SET lease_until = now() - interval '1 minute'");
+    advanceClock(Duration.ofHours(1));
 
     List<PdfWork> reclaimed = queue.claim(10);
 
@@ -91,7 +89,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
 
     queue.markFailed(id, new IllegalStateException("boom"));
 
-    assertThat(count("PENDING")).isEqualTo(1);
+    assertThat(count(PdfWorkStatus.PENDING)).isEqualTo(1);
     assertThat(queue.claim(10)).isEmpty();
     assertThat(queue.hasOpenWork(bucket)).isFalse();
   }
@@ -103,27 +101,25 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
     for (int attempt = 1; attempt <= 4; attempt++) {
       UUID id = queue.claim(10).getFirst().getId();
       queue.markFailed(id, new IllegalStateException("boom"));
-      jdbcTemplate.update(
-          "UPDATE pdf_document_work SET next_attempt_at = now() - interval '1 second'");
+      advanceClock(Duration.ofMinutes(16));
     }
 
-    assertThat(count("FAILED")).isEqualTo(1);
+    assertThat(count(PdfWorkStatus.FAILED)).isEqualTo(1);
 
     queue.enqueue(candidate, "c2");
 
-    assertThat(count("FAILED")).isEqualTo(1);
-    assertThat(count("PENDING")).isEqualTo(1);
+    assertThat(count(PdfWorkStatus.FAILED)).isEqualTo(1);
+    assertThat(count(PdfWorkStatus.PENDING)).isEqualTo(1);
   }
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenNewChangelogArrivesAfterTwoFailuresThenRetriesAreReset() {
+  void testWhenEnqueueGivenNewChangelogArrivesAfterTwoFailuresThenRetriesAreReset() {
     queue.enqueue(candidate, "c1");
     for (int attempt = 0; attempt < 2; attempt++) {
       UUID id = queue.claim(10).getFirst().getId();
       queue.markFailed(id, new IllegalStateException("boom"));
-      jdbcTemplate.update(
-          "UPDATE pdf_document_work SET next_attempt_at = now() - interval '1 second'");
+      advanceClock(Duration.ofMinutes(16));
     }
 
     queue.enqueue(candidate, "c2");
@@ -131,17 +127,13 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
     for (int attempt = 0; attempt < 2; attempt++) {
       UUID id = queue.claim(10).getFirst().getId();
       queue.markFailed(id, new IllegalStateException("boom"));
-      jdbcTemplate.update(
-          "UPDATE pdf_document_work SET next_attempt_at = now() - interval '1 second'");
+      advanceClock(Duration.ofMinutes(16));
     }
 
-    assertThat(count("PENDING")).isEqualTo(1);
-    assertThat(count("FAILED")).isZero();
-    assertThat(
-            jdbcTemplate.queryForObject(
-                "SELECT attempt_count FROM pdf_document_work WHERE status = 'PENDING'",
-                Integer.class))
-        .isEqualTo(2);
+    assertThat(count(PdfWorkStatus.PENDING)).isEqualTo(1);
+    assertThat(count(PdfWorkStatus.FAILED)).isZero();
+    assertThat(pdfWorkRepository.findAll().getFirst().getAttemptCount()).isEqualTo(2);
+    assertThat(pdfWorkRepository.findAll().getFirst().getLastInputEventKey()).isEqualTo("c2");
   }
 
   @Test
@@ -156,6 +148,6 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
     queue.markDone(List.of(id));
 
     assertThat(queue.findUploaded(bucket)).isEmpty();
-    assertThat(count("DONE")).isEqualTo(1);
+    assertThat(count(PdfWorkStatus.DONE)).isEqualTo(1);
   }
 }

@@ -9,6 +9,7 @@ import de.bund.digitalservice.ris.pdf.common.api.RisException;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.DocumentType;
 import de.bund.digitalservice.ris.pdf.scan.ChangelogScanner;
+import de.bund.digitalservice.ris.pdf.work.PdfWork;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Issue;
 import java.util.List;
@@ -29,8 +30,7 @@ class ChangelogScannerIntegrationTest extends BaseIntegrationTest {
   private final Bucket bucket = new Bucket(DocumentType.CASELAW, BUCKET, "V1/");
 
   private List<String> queuedSources() {
-    return jdbcTemplate.queryForList(
-        "SELECT source_xml_key FROM pdf_document_work ORDER BY source_xml_key", String.class);
+    return pdfWorkRepository.findAll().stream().map(PdfWork::getSourceXmlKey).sorted().toList();
   }
 
   @Test
