@@ -97,25 +97,45 @@ jobs:
       environment: staging
       container-image-version: ${{ github.sha }}
 
+  deploy-uat:
+    # Temporarily disable deployment while keeping preceding CI jobs enabled.
+    if: ${{ false && github.ref == 'refs/heads/main' }}
+    needs:
+      - deploy-staging
+    uses: ./.github/workflows/deploy-job.yml
+    permissions:
+      id-token: write
+    secrets:
+      GITOPS_NEURIS_APP_ID: ${{ secrets.GITOPS_NEURIS_APP_ID }}
+      GITOPS_NEURIS_APP_PRIVATE_KEY: ${{ secrets.GITOPS_NEURIS_APP_PRIVATE_KEY }}
+      ARGOCD_AUTH_TOKEN: ${{ secrets.ARGOCD_AUTH_TOKEN }}
+      ARGOCD_SERVER_STACKIT: ${{ secrets.ARGOCD_SERVER_STACKIT }}
+      METRICS_DEPLOYMENT_WEBHOOK_URL: ${{ secrets.METRICS_DEPLOYMENT_WEBHOOK_URL }}
+      METRICS_WEBHOOK_TOKEN: ${{ secrets.METRICS_WEBHOOK_TOKEN }}
+    with:
+      environment: uat
+      environment-github: uat
+      container-image-version: ${{ github.sha }}
+
   deploy-production:
-     # Temporarily disable deployment while keeping preceding CI jobs enabled.
-     if: ${{ false && github.ref == 'refs/heads/main' }}
-     needs:
-       - deploy-staging
-     uses: ./.github/workflows/deploy-job.yml
-     permissions:
-       id-token: write
-     secrets:
-       GITOPS_NEURIS_APP_ID: ${{ secrets.GITOPS_NEURIS_APP_ID }}
-       GITOPS_NEURIS_APP_PRIVATE_KEY: ${{ secrets.GITOPS_NEURIS_APP_PRIVATE_KEY }}
-       ARGOCD_AUTH_TOKEN: ${{ secrets.ARGOCD_AUTH_TOKEN }}
-       ARGOCD_SERVER_STACKIT: ${{ secrets.ARGOCD_SERVER_STACKIT }}
-       METRICS_DEPLOYMENT_WEBHOOK_URL: ${{ secrets.METRICS_DEPLOYMENT_WEBHOOK_URL }}
-       METRICS_WEBHOOK_TOKEN: ${{ secrets.METRICS_WEBHOOK_TOKEN }}
-     with:
-       environment: production
-       environment-github: production
-       container-image-version: ${{ github.sha }}
+    # Temporarily disable deployment while keeping preceding CI jobs enabled.
+    if: ${{ false && github.ref == 'refs/heads/main' }}
+    needs:
+      - deploy-uat
+    uses: ./.github/workflows/deploy-job.yml
+    permissions:
+      id-token: write
+    secrets:
+      GITOPS_NEURIS_APP_ID: ${{ secrets.GITOPS_NEURIS_APP_ID }}
+      GITOPS_NEURIS_APP_PRIVATE_KEY: ${{ secrets.GITOPS_NEURIS_APP_PRIVATE_KEY }}
+      ARGOCD_AUTH_TOKEN: ${{ secrets.ARGOCD_AUTH_TOKEN }}
+      ARGOCD_SERVER_STACKIT: ${{ secrets.ARGOCD_SERVER_STACKIT }}
+      METRICS_DEPLOYMENT_WEBHOOK_URL: ${{ secrets.METRICS_DEPLOYMENT_WEBHOOK_URL }}
+      METRICS_WEBHOOK_TOKEN: ${{ secrets.METRICS_WEBHOOK_TOKEN }}
+    with:
+      environment: production
+      environment-github: production
+      container-image-version: ${{ github.sha }}
 
   notify-slack-on-failure:
     runs-on: ubuntu-latest
@@ -127,6 +147,7 @@ jobs:
       - push-reports-to-ris-reports
       - dependabot-auto-merge
       - deploy-staging
+      - deploy-uat
       - deploy-production
     if: ${{ always() && contains(needs.*.result, 'failure') && github.ref == 'refs/heads/main' }}
     steps:
