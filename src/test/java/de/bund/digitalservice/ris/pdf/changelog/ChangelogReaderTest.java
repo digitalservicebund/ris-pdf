@@ -88,8 +88,9 @@ class ChangelogReaderTest {
     void testRead_truncatedJson_throws() {
       givenChangelog("{\"changed\":[\"V1/A/A.xml\",");
 
-      assertThatThrownBy(() -> new ChangelogReader(storageFactory).read(bucket, C1))
-          .isInstanceOf(RisException.class);
+      var reader = new ChangelogReader(storageFactory);
+
+      assertThatThrownBy(() -> reader.read(bucket, C1)).isInstanceOf(RisException.class);
     }
   }
 }

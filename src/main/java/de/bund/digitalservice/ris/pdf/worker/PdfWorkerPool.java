@@ -85,7 +85,7 @@ public class PdfWorkerPool implements SmartLifecycle {
       if (!executor.awaitTermination(SHUTDOWN_WAIT.toSeconds(), TimeUnit.SECONDS)) {
         executor.shutdownNow();
       }
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       executor.shutdownNow();
       Thread.currentThread().interrupt();
     }
@@ -102,7 +102,7 @@ public class PdfWorkerPool implements SmartLifecycle {
         if (!processNext()) {
           Thread.sleep(IDLE_WAIT);
         }
-      } catch (InterruptedException e) {
+      } catch (InterruptedException _) {
         Thread.currentThread().interrupt();
         return;
       } catch (RuntimeException e) {
@@ -117,7 +117,7 @@ public class PdfWorkerPool implements SmartLifecycle {
   private void sleepQuietly() {
     try {
       Thread.sleep(IDLE_WAIT);
-    } catch (InterruptedException e) {
+    } catch (InterruptedException _) {
       Thread.currentThread().interrupt();
     }
   }

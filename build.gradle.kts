@@ -50,7 +50,6 @@ dependencies {
     implementation(libs.spring.boot.starter.data.jpa)
     implementation(libs.spring.boot.starter.flyway)
     implementation(libs.flyway.postgresql)
-    runtimeOnly(libs.postgresql)
     implementation(libs.spring.cloud.starter.kubernetes.client.config)
 
     implementation(libs.s3)
@@ -68,7 +67,8 @@ dependencies {
     // CVE-2026-5588
     implementation(libs.boundycastle)
 
-    mockitoAgent(libs.mockito) { isTransitive = false }
+    runtimeOnly(libs.postgresql)
+
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.spring.boot.testcontainers)
 
@@ -85,6 +85,8 @@ dependencies {
 
     testRuntimeOnly(libs.logback.classic)
     testRuntimeOnly(libs.junit.platform.launcher)
+
+    mockitoAgent(libs.mockito) { isTransitive = false }
 }
 
 tasks {

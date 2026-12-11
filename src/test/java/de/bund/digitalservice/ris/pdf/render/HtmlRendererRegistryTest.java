@@ -30,7 +30,9 @@ class HtmlRendererRegistryTest {
       when(buckets.activeBuckets()).thenReturn(List.of(new Bucket(DocumentType.NORMS, "b", "V1/")));
       when(caselaw.supports(DocumentType.NORMS)).thenReturn(false);
 
-      assertThatThrownBy(() -> new HtmlRendererRegistry(List.of(caselaw), buckets))
+      var renderers = List.of(caselaw);
+
+      assertThatThrownBy(() -> new HtmlRendererRegistry(renderers, buckets))
           .isInstanceOf(RisException.class);
     }
   }

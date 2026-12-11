@@ -106,7 +106,7 @@ public class PublicationStorage {
     try {
       s3Client.headObject(HeadObjectRequest.builder().bucket(bucketName).key(key).build());
       return true;
-    } catch (NoSuchKeyException e) {
+    } catch (NoSuchKeyException _) {
       return false;
     } catch (S3Exception e) {
       if (e.statusCode() == 404) {
