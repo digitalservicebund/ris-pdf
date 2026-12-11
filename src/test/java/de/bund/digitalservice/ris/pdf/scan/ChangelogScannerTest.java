@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @Epic("RISDEV-9854")
 @ExtendWith(MockitoExtension.class)
@@ -149,7 +150,7 @@ class ChangelogScannerTest {
       when(registry.activeBuckets()).thenReturn(List.of(bucket, other));
       when(bucketState.checkpoint(bucket)).thenReturn(Optional.empty());
       when(bucketState.checkpoint(other)).thenReturn(Optional.empty());
-      when(reader.snapshot(bucket, null)).thenThrow(new RisException("down"));
+      when(reader.snapshot(bucket, null)).thenThrow(S3Exception.builder().message("down").build());
       when(reader.snapshot(other, null)).thenReturn(List.of());
 
       scanner.scanAll();

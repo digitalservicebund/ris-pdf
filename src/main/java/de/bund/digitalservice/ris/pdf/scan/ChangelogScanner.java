@@ -15,6 +15,7 @@ import lombok.CustomLog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import software.amazon.awssdk.core.exception.SdkException;
 
 /**
  * Reads new changelogs in S3 key order and turns changed documentation units into queued PDF jobs.
@@ -41,7 +42,7 @@ public class ChangelogScanner {
     for (Bucket bucket : registry.activeBuckets()) {
       try {
         scan(bucket);
-      } catch (RisException e) {
+      } catch (RisException | SdkException e) {
         log.atError("scan.changelog-scanner.scan-failed")
             .addMdcArgument(LoggingKeys.BUCKET_NAME, bucket.name())
             .setCauseArgument(e)
