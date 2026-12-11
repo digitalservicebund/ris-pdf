@@ -33,7 +33,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenEnqueueGivenSameDocumentationUnitTwiceThenOnePendingJob() {
+  void testEnqueue_sameDocumentationUnitTwice_onePendingJob() {
     queue.enqueue(documentationUnit, "c1");
     queue.enqueue(documentationUnit, "c2");
 
@@ -43,7 +43,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenEnqueueGivenSameChangelogAgainThenNoNewJob() {
+  void testEnqueue_sameChangelogAgain_noNewJob() {
     queue.enqueue(documentationUnit, "c1");
     queue.claimNext();
     queue.enqueue(documentationUnit, "c1");
@@ -54,7 +54,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenEnqueueGivenDocumentationUnitInProcessingThenNewPendingJobWaitsForIt() {
+  void testEnqueue_documentationUnitInProcessing_newPendingJobWaitsForIt() {
     queue.enqueue(documentationUnit, "c1");
     PdfWork claimed = queue.claimNext().orElseThrow();
     queue.enqueue(documentationUnit, "c2");
@@ -69,7 +69,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenClaimGivenExpiredLeaseThenJobIsClaimedAgain() {
+  void testClaim_expiredLease_jobIsClaimedAgain() {
     queue.enqueue(documentationUnit, "c1");
     queue.claimNext();
     advanceClock(Duration.ofHours(1));
@@ -81,7 +81,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenMarkFailedGivenRetryLeftThenJobWaitsForBackoffAndIsNotOpenWork() {
+  void testMarkFailed_retryLeft_jobWaitsForBackoffAndIsNotOpenWork() {
     queue.enqueue(documentationUnit, "c1");
     UUID id = queue.claimNext().orElseThrow().getId();
 
@@ -94,7 +94,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenMarkFailedGivenAllRetriesUsedThenFailedAndLaterRequestCreatesNewJob() {
+  void testMarkFailed_allRetriesUsed_failedAndLaterRequestCreatesNewJob() {
     queue.enqueue(documentationUnit, "c1");
     for (int attempt = 1; attempt <= 4; attempt++) {
       UUID id = queue.claimNext().orElseThrow().getId();
@@ -112,7 +112,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenEnqueueGivenNewChangelogArrivesAfterTwoFailuresThenRetriesAreReset() {
+  void testEnqueue_newChangelogArrivesAfterTwoFailures_retriesAreReset() {
     queue.enqueue(documentationUnit, "c1");
     for (int attempt = 0; attempt < 2; attempt++) {
       UUID id = queue.claimNext().orElseThrow().getId();
@@ -136,7 +136,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenMarkDoneGivenUploadedJobsThenTheyAreNoLongerListed() {
+  void testMarkDone_uploadedJobs_theyAreNoLongerListed() {
     queue.enqueue(documentationUnit, "c1");
     UUID id = queue.claimNext().orElseThrow().getId();
     queue.markUploaded(id);

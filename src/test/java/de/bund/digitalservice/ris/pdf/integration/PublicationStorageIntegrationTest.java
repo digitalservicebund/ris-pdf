@@ -35,7 +35,7 @@ class PublicationStorageIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenListKeysGivenMoreThanOnePageThenAllKeysUnderPrefixAreReturned() {
+  void testListKeys_moreThanOnePage_allKeysUnderPrefixAreReturned() {
     for (int i = 0; i < 1100; i++) {
       putObject("V1/doc%04d/doc%04d.xml".formatted(i, i), "x");
     }
@@ -48,7 +48,7 @@ class PublicationStorageIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenListKeysGivenStartAfterThenEarlierKeysAreNotReturned() {
+  void testListKeys_startAfter_earlierKeysAreNotReturned() {
     putObject("V1/changelogs/2026-10-20T04:00:00Z.json", "{}");
     putObject("V1/changelogs/2026-10-20T05:00:00Z.json", "{}");
     putObject("V1/changelogs/2026-10-20T06:00:00Z.json", "{}");
@@ -63,7 +63,7 @@ class PublicationStorageIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenOpenGivenExistingObjectThenContentIsReturned() throws IOException {
+  void testOpen_existingObject_contentIsReturned() throws IOException {
     putObject("V1/A/A.xml", "<a/>");
 
     try (InputStream in = storage.open("V1/A/A.xml")) {
@@ -73,7 +73,7 @@ class PublicationStorageIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenGetGivenObjectThenS3ContentTypeIsReturned() throws IOException {
+  void testGet_object_s3ContentTypeIsReturned() throws IOException {
     String key = "V1/A/image.png";
     S3_CLIENT.putObject(
         PutObjectRequest.builder().bucket(BUCKET).key(key).contentType("image/png").build(),
@@ -87,13 +87,13 @@ class PublicationStorageIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenOpenGivenMissingObjectThenThrowsRisException() {
+  void testOpen_missingObject_throwsRisException() {
     assertThatThrownBy(() -> storage.open("V1/missing.xml")).isInstanceOf(RisException.class);
   }
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenExistsGivenExistingAndMissingObjectThenReportsCorrectly() {
+  void testExists_existingAndMissingObject_reportsCorrectly() {
     putObject("V1/A/A.xml", "<a/>");
 
     assertThat(storage.exists("V1/A/A.xml")).isTrue();
@@ -102,7 +102,7 @@ class PublicationStorageIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenPutPdfGivenExistingPdfThenItIsOverwritten() throws IOException {
+  void testPutPdf_existingPdf_itIsOverwritten() throws IOException {
     storage.putPdf("V1/A/A.pdf", new byte[] {1});
     storage.putPdf("V1/A/A.pdf", new byte[] {2, 3});
 
@@ -113,7 +113,7 @@ class PublicationStorageIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenPutChangelogGivenJsonThenItIsStoredUnchanged() throws IOException {
+  void testPutChangelog_json_itIsStoredUnchanged() throws IOException {
     storage.putChangelog("V1/changelogs/2026-10-20T04:00:00Z-pdf.json", "{\"changed\":[]}");
 
     try (InputStream in = storage.open("V1/changelogs/2026-10-20T04:00:00Z-pdf.json")) {

@@ -31,7 +31,7 @@ class ArchitectureTest {
   // --- Guidelines ---
   @Test
   @Issue("RISDEV-13410")
-  void testWhenClassesThrowNoGenericExceptionsGivenAllClassesThenPasses() {
+  void testClassesThrowNoGenericExceptions_allClasses_passes() {
     GeneralCodingRules.NO_CLASSES_SHOULD_THROW_GENERIC_EXCEPTIONS
         .because(
             "Error Handling Guideline: Classify, don't just report. A thrown exception should tell the catcher what kind of problem occurred.")
@@ -40,7 +40,7 @@ class ArchitectureTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenClassesAvoidStandardStreamsGivenAllClassesThenPasses() {
+  void testClassesAvoidStandardStreams_allClasses_passes() {
     GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS
         .because(
             "Logging Guideline: Use structured application logs via SLF4J, not System.out or System.err.")
@@ -49,7 +49,7 @@ class ArchitectureTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenClassesAvoidJavaUtilLoggingGivenAllClassesThenPasses() {
+  void testClassesAvoidJavaUtilLogging_allClasses_passes() {
     GeneralCodingRules.NO_CLASSES_SHOULD_USE_JAVA_UTIL_LOGGING
         .because(
             "Logging Guideline: Use RisLogger via Lombok's @CustomLog, do not use java.util.logging.")
@@ -58,7 +58,7 @@ class ArchitectureTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenTestClassesHaveEpicAnnotationsGivenAllClassesThenPasses() {
+  void testTestClassesHaveEpicAnnotations_allClasses_passes() {
     JavaClasses allClassesIncludingTests = new ClassFileImporter().importPackages(ROOT);
 
     classes()
@@ -72,7 +72,7 @@ class ArchitectureTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenTestMethodsHaveIssueAnnotationsGivenAllClassesThenPasses() {
+  void testTestMethodsHaveIssueAnnotations_allClasses_passes() {
     JavaClasses allClassesIncludingTests = new ClassFileImporter().importPackages(ROOT);
 
     methods()

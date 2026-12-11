@@ -43,7 +43,7 @@ class WeasyPrintClientTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenToStringGivenWeasyPrintPropertiesThenCredentialsAreRedacted() {
+    void testToString_weasyPrintProperties_credentialsAreRedacted() {
       String rendered = TestFixtures.properties().weasyPrint().toString();
 
       assertThat(rendered).doesNotContain("weasy-user").doesNotContain("weasy-password");
@@ -51,7 +51,7 @@ class WeasyPrintClientTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenToPdfA2aGivenHtmlThenPostsToConvertEndpointAndReturnsPdf() {
+    void testToPdfA2a_html_postsToConvertEndpointAndReturnsPdf() {
       server
           .expect(requestTo(org.hamcrest.Matchers.startsWith("http://weasyprint/convert/html")))
           .andExpect(
@@ -71,7 +71,7 @@ class WeasyPrintClientTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenToPdfA2aGivenServerErrorThenThrowsRisException() {
+    void testToPdfA2a_serverError_throwsRisException() {
       server
           .expect(requestTo(org.hamcrest.Matchers.startsWith("http://weasyprint/")))
           .andRespond(withServerError());
@@ -81,7 +81,7 @@ class WeasyPrintClientTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenToPdfA2aGivenEmptyBodyThenThrowsRisException() {
+    void testToPdfA2a_emptyBody_throwsRisException() {
       server
           .expect(requestTo(org.hamcrest.Matchers.startsWith("http://weasyprint/")))
           .andRespond(withSuccess(new byte[0], MediaType.APPLICATION_PDF));

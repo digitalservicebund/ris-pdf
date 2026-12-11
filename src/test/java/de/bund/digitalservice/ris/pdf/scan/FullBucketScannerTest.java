@@ -31,7 +31,7 @@ class FullBucketScannerTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenScanAllGivenMixedFilesThenOnlyDocumentationUnitXmlsAreQueuedEvenWithExistingPdf() {
+  void testScanAll_mixedFiles_onlyDocumentationUnitXmlsAreQueuedEvenWithExistingPdf() {
     when(storageFactory.forBucket(bucket)).thenReturn(storage);
     when(storage.listKeys("V1/"))
         .thenReturn(

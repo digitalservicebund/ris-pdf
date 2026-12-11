@@ -19,7 +19,7 @@ class DocumentationUnitResolverTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenResolveGivenDocumentationUnitXmlThenUnitWithPdfKey() {
+  void testResolve_documentationUnitXml_unitWithPdfKey() {
     var documentationUnit = resolver.resolve(caselaw, "V1/KORE1/KORE1.xml").orElseThrow();
 
     assertThat(documentationUnit.sourceXmlKey()).isEqualTo("V1/KORE1/KORE1.xml");
@@ -39,13 +39,13 @@ class DocumentationUnitResolverTest {
         "KORE1/KORE1.xml",
         "V1/changelogs/2026-10-20T04:40:59Z.json"
       })
-  void testWhenResolveGivenNonDocumentationUnitKeyThenEmpty(String key) {
+  void testResolve_nonDocumentationUnitKey_empty(String key) {
     assertThat(resolver.resolve(caselaw, key)).isEmpty();
   }
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenResolveGivenNormsThenOnlyRegelungstextCounts() {
+  void testResolve_norms_onlyRegelungstextCounts() {
     assertThat(resolver.resolve(norms, "V1/eli/bund/bgbl-1/2020/s1/regelungstext-1.xml"))
         .isPresent();
     assertThat(resolver.resolve(norms, "V1/eli/bund/bgbl-1/2020/s1/s1.xml")).isEmpty();

@@ -58,7 +58,7 @@ class PdfWorkQueueTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenEnqueueGivenNoPendingJobThenCreatesPendingJob() {
+    void testEnqueue_noPendingJob_createsPendingJob() {
       when(repository.coalescePending(
               "bucket", "V1/", "V1/A/A.xml", "V1/changelogs/c1.json", NOW, PdfWorkStatus.PENDING))
           .thenReturn(0);
@@ -74,7 +74,7 @@ class PdfWorkQueueTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenEnqueueGivenPendingJobThenMergesWithoutNewJob() {
+    void testEnqueue_pendingJob_mergesWithoutNewJob() {
       when(repository.coalescePending(
               anyString(), anyString(), anyString(), anyString(), any(), any()))
           .thenReturn(1);
@@ -86,7 +86,7 @@ class PdfWorkQueueTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenEnqueueGivenChangelogAlreadyTakenOverThenIgnored() {
+    void testEnqueue_changelogAlreadyTakenOver_ignored() {
       when(repository.existsByBucketNameAndPrefixAndSourceXmlKeyAndLastInputEventKey(
               "bucket", "V1/", "V1/A/A.xml", "V1/changelogs/c1.json"))
           .thenReturn(true);
@@ -115,7 +115,7 @@ class PdfWorkQueueTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenMarkFailedGivenRetriesLeftThenPendingAgainAfterBackoff() {
+    void testMarkFailed_retriesLeft_pendingAgainAfterBackoff() {
       PdfWork work = processingJob(1);
 
       queue.markFailed(id, new IllegalStateException("boom"));
@@ -127,7 +127,7 @@ class PdfWorkQueueTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenMarkFailedGivenRetriesExhaustedThenFailedForGood() {
+    void testMarkFailed_retriesExhausted_failedForGood() {
       PdfWork work = processingJob(4);
 
       queue.markFailed(id, new IllegalStateException("boom"));
@@ -138,7 +138,7 @@ class PdfWorkQueueTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenMarkFailedGivenNewerPendingJobThenFailedInsteadOfSecondPending() {
+    void testMarkFailed_newerPendingJob_failedInsteadOfSecondPending() {
       PdfWork work = processingJob(1);
       when(repository.existsByBucketNameAndPrefixAndSourceXmlKeyAndStatus(
               eq("bucket"), eq("V1/"), eq("V1/A/A.xml"), eq(PdfWorkStatus.PENDING)))

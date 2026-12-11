@@ -31,7 +31,7 @@ class PdfWorkerPoolTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenProcessNextGivenDueJobThenItIsProcessed() {
+    void testProcessNext_dueJob_itIsProcessed() {
       when(queue.claimNext()).thenReturn(Optional.of(work));
       var pool = new PdfWorkerPool(queue, processor, TestFixtures.properties());
 
@@ -42,7 +42,7 @@ class PdfWorkerPoolTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenProcessNextGivenNoDueJobThenNothingIsProcessed() {
+    void testProcessNext_noDueJob_nothingIsProcessed() {
       when(queue.claimNext()).thenReturn(Optional.empty());
       var pool = new PdfWorkerPool(queue, processor, TestFixtures.properties());
 

@@ -19,7 +19,7 @@ class RunIdProviderTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenGetRunIdGivenFixedClockAndRunnerThenReturnsExpectedFormat() {
+  void testGetRunId_fixedClockAndRunner_returnsExpectedFormat() {
     RunIdProvider runIdProvider = new RunIdProvider(clock);
     assertThat(runIdProvider.getRunId()).isEqualTo("2026-08-24_11:54:40");
   }

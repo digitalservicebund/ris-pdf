@@ -72,7 +72,7 @@ class PdfPipelineIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenPipelineRunsGivenChangelogThenPdfIsUploadedAndPdfChangelogPublished() {
+  void testPipelineRuns_changelog_pdfIsUploadedAndPdfChangelogPublished() {
     putObject("V1/A/A.xml", "<a/>");
     putObject("V1/B/B.xml", "<b/>");
     putObject(
@@ -90,7 +90,7 @@ class PdfPipelineIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenPipelineRunsGivenSourceDeletedDuringRenderingThenNoPdfIsUploaded() {
+  void testPipelineRuns_sourceDeletedDuringRendering_noPdfIsUploaded() {
     putObject("V1/A/A.xml", "<a/>");
     putObject("V1/changelogs/2026-10-20T04:00:00Z.json", "{\"changed\":[\"V1/A/A.xml\"]}");
     when(weasyPrintClient.toPdfA2a("<html/>"))

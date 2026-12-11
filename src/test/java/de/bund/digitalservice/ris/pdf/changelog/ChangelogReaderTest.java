@@ -39,7 +39,7 @@ class ChangelogReaderTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenSnapshotGivenNoCheckpointThenAllChangelogsInS3KeyOrder() {
+    void testSnapshot_noCheckpoint_allChangelogsInS3KeyOrder() {
       String nonstandardJsonKey = "V1/changelogs/not-a-timestamp.json";
       when(storageFactory.forBucket(bucket)).thenReturn(storage);
       when(storage.listKeys("V1/changelogs/", null))
@@ -53,7 +53,7 @@ class ChangelogReaderTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenSnapshotGivenCheckpointThenOnlyLaterChangelogs() {
+    void testSnapshot_checkpoint_onlyLaterChangelogs() {
       when(storageFactory.forBucket(bucket)).thenReturn(storage);
       when(storage.listKeys("V1/changelogs/", C2_NORMS)).thenReturn(Stream.of(C3));
 
@@ -74,7 +74,7 @@ class ChangelogReaderTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenReadGivenStoredChangelogThenItIsParsed() {
+    void testRead_storedChangelog_itIsParsed() {
       givenChangelog("{\"changed\":[\"V1/A/A.xml\"],\"deleted\":[\"V1/C/C.xml\"]}");
 
       Changelog result = new ChangelogReader(storageFactory).read(bucket, C1);
@@ -85,7 +85,7 @@ class ChangelogReaderTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenReadGivenTruncatedJsonThenThrows() {
+    void testRead_truncatedJson_throws() {
       givenChangelog("{\"changed\":[\"V1/A/A.xml\",");
 
       assertThatThrownBy(() -> new ChangelogReader(storageFactory).read(bucket, C1))

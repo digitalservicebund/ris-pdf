@@ -63,7 +63,7 @@ class PdfChangelogPublisherTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenFlushGivenUploadedPdfsThenWritesSortedChangelogAndMarksJobsDone() {
+    void testFlush_uploadedPdfs_writesSortedChangelogAndMarksJobsDone() {
       PdfWork b = uploaded("V1/B/B.xml");
       PdfWork a = uploaded("V1/A/A.xml");
       when(queue.findUploaded(bucket)).thenReturn(List.of(b, a));
@@ -80,7 +80,7 @@ class PdfChangelogPublisherTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenFlushGivenNothingUploadedThenNothingIsWritten() {
+    void testFlush_nothingUploaded_nothingIsWritten() {
       when(queue.findUploaded(bucket)).thenReturn(List.of());
 
       publisher.flush(bucket);
@@ -91,7 +91,7 @@ class PdfChangelogPublisherTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenFlushGivenWriteFailureThenJobsStayUploaded() {
+    void testFlush_writeFailure_jobsStayUploaded() {
       when(queue.findUploaded(bucket)).thenReturn(List.of(uploaded("V1/A/A.xml")));
       when(storageFactory.forBucket(bucket)).thenReturn(storage);
       doThrow(new RisException("S3 down")).when(storage).putChangelog(anyString(), anyString());
@@ -107,7 +107,7 @@ class PdfChangelogPublisherTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenFlushIfIdleGivenOpenWorkThenNothingIsPublished() {
+    void testFlushIfIdle_openWork_nothingIsPublished() {
       when(queue.hasOpenWork(bucket)).thenReturn(true);
 
       publisher.flushIfIdle(bucket);
@@ -117,7 +117,7 @@ class PdfChangelogPublisherTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenFlushIfIdleGivenNoOpenWorkThenPublishes() {
+    void testFlushIfIdle_noOpenWork_publishes() {
       when(queue.hasOpenWork(bucket)).thenReturn(false);
       when(queue.findUploaded(bucket)).thenReturn(List.of());
 
@@ -132,7 +132,7 @@ class PdfChangelogPublisherTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenFlushAllGivenFailingBucketThenOtherBucketsAreStillPublished() {
+    void testFlushAll_failingBucket_otherBucketsAreStillPublished() {
       Bucket other = new Bucket(DocumentType.NORMS, "other", "V1/");
       when(registry.activeBuckets()).thenReturn(List.of(bucket, other));
       when(queue.findUploaded(bucket)).thenThrow(new RisException("db"));

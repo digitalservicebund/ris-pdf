@@ -20,19 +20,19 @@ class RetryPolicyTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenNextAttemptGivenFirstFailureThenRetriesAfterBackoff() {
+    void testNextAttempt_firstFailure_retriesAfterBackoff() {
       assertThat(policy.nextAttempt(1, now)).contains(now.plusSeconds(15 * 60));
     }
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenNextAttemptGivenThirdFailureThenStillRetries() {
+    void testNextAttempt_thirdFailure_stillRetries() {
       assertThat(policy.nextAttempt(3, now)).isPresent();
     }
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenNextAttemptGivenFourthFailureThenRetriesAreExhausted() {
+    void testNextAttempt_fourthFailure_retriesAreExhausted() {
       assertThat(policy.nextAttempt(4, now)).isEmpty();
     }
   }

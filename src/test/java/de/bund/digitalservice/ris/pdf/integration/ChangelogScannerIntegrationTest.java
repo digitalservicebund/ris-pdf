@@ -36,7 +36,7 @@ class ChangelogScannerIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenScanGivenNoCheckpointThenAllChangelogsAreProcessedButOnlyDocumentationUnitsQueued() {
+  void testScan_noCheckpoint_allChangelogsAreProcessedButOnlyDocumentationUnitsQueued() {
     putObject(C1, "{\"changed\":[\"V1/A/A.xml\",\"V1/A/image.png\"],\"deleted\":[\"V1/D/D.xml\"]}");
     putObject(C2, "{\"changed\":[\"V1/B/B.xml\"]}");
     putObject(PDF_CHANGELOG, "{\"changed\":[\"V1/P/P.pdf\"]}");
@@ -49,7 +49,7 @@ class ChangelogScannerIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenScanGivenCheckpointThenOnlyLaterS3KeysAreProcessed() {
+  void testScan_checkpoint_onlyLaterS3KeysAreProcessed() {
     putObject(C1, "{\"changed\":[\"V1/A/A.xml\"]}");
     putObject(C2, "{\"changed\":[\"V1/B/B.xml\"]}");
     bucketState.advanceCheckpoint(bucket, C1);
@@ -61,7 +61,7 @@ class ChangelogScannerIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenScanGivenChangeAllThenWholeBucketIsQueuedAndCheckpointJumpsToLastSnapshotKey() {
+  void testScan_changeAll_wholeBucketIsQueuedAndCheckpointJumpsToLastSnapshotKey() {
     putObject("V1/A/A.xml", "<a/>");
     putObject("V1/A/A.pdf", "pdf");
     putObject("V1/B/B.xml", "<b/>");
@@ -76,7 +76,7 @@ class ChangelogScannerIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenScanGivenBrokenChangelogThenCheckpointStaysAtLastGoodOne() {
+  void testScan_brokenChangelog_checkpointStaysAtLastGoodOne() {
     putObject(C1, "{\"changed\":[\"V1/A/A.xml\"]}");
     putObject(C2, "{\"changed\":[\"V1/B/B.xml\",");
     putObject(C3, "{\"changed\":[\"V1/C/C.xml\"]}");

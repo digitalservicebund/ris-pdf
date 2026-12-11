@@ -119,11 +119,11 @@ class PublicationServiceTest {
   @Nested
   class Publish {
     @Test
-    void testWhenPublishGivenValidTransformedDtoThenUploadsLdmlToBucket() {
+    void testPublish_validTransformedDto_uploadsLdmlToBucket() {
     }
 
     @Test
-    void testWhenPublishGivenS3UploadFailsThenThrowsPublicationException() {
+    void testPublish_s3UploadFails_throwsPublicationException() {
     }
   }
 }
@@ -131,22 +131,26 @@ class PublicationServiceTest {
 
 ### Unit Test Naming Convention
 
-For unit tests, we adhere to the Method-State-behavior naming pattern to ensure consistency, readability and easy
-identification of failing tests in our CI/CD pipelines.
+Test methods are not commented; their names describe the tested behavior. The convention is derived from Martin
+Fowler's 2013 Given-When-Then article.
 
-**Structure:** `testWhen[MethodName]Given[StateUnderTest]Then[ExpectedBehavior]()`
+**Structure:** `test[When]_[given]_[then]()`, with `When` replaced by the name of the method being tested.
 
-- **MethodName:** The exact name of the method being tested. This naturally groups all tests for a specific method
+- **When:** The exact name of the method being tested. This naturally groups all tests for a specific method
   together in test reports.
-- **StateUnderTest:** The specific conditions, inputs and state provided to the method (e.g. `validAmount`,
+- **given:** The specific conditions, inputs and state provided to the method (e.g. `validAmount`,
   `nullPointer`, `emptyList`).
-- **ExpectedBehavior:** What the method should do, return or throw under these specific conditions.
+- **then:** What the method should do, return or throw under these specific conditions.
+
+Separate the parts with underscores. Write the `given` and `then` parts in lowerCamelCase, beginning with a lowercase
+letter after each underscore. The method name follows the `test` prefix, as in `testTransform`.
 
 **Examples:**
 
-- ✅ `testWhenWithdrawGivenValidAmountThenDecreasesBalance()`
-- ✅ `testWhenWithdrawGivenNegativeAmountThenThrowsIllegalArgumentException()`
-- ❌ `withdraw_negativeAmount_throwsIllegalArgumentException()`
+- ✅ `testTransform_emptySource_throwsException()`
+- ✅ `testWithdraw_validAmount_decreasesBalance()`
+- ✅ `testWithdraw_negativeAmount_throwsIllegalArgumentException()`
+- ❌ `testWithdrawNegativeAmount()` (Doesn't separate the scenario and expected behavior)
 - ❌ `testWithdraw()` (Too vague, doesn't explain the scenario)
 - ❌ `withdrawTest2()` (Provides no context whatsoever)
 
@@ -160,7 +164,7 @@ setup, the execution, and the verification steps to maximize readability.
 ```java
 
 @Test
-void testWhenPublishGivenValidTransformedDtoThenUploadsLdmlToBucket() {
+void testPublish_validTransformedDto_uploadsLdmlToBucket() {
   TransformedDto TransformedDto = TransformedDtoTestDataFactory.createValidTransformedDto();
 
   PublicationResult result = publicationService.publish(TransformedDto);
@@ -214,7 +218,7 @@ class DocumentTransformerTest {
   @Test
   @Issue("STORY-456")
     // Method-level link to the Jira Story
-  void testWhenTransformGivenValidDocumentThenReturnsTransformedDto() {
+  void testTransform_validDocument_returnsTransformedDto() {
     // ...
   }
 }

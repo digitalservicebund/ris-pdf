@@ -26,7 +26,7 @@ class HtmlRendererRegistryTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenConstructionGivenConfiguredTypeWithoutRendererThenFailsAtStartup() {
+    void testConstruction_configuredTypeWithoutRenderer_failsAtStartup() {
       when(buckets.activeBuckets()).thenReturn(List.of(new Bucket(DocumentType.NORMS, "b", "V1/")));
       when(caselaw.supports(DocumentType.NORMS)).thenReturn(false);
 
@@ -40,7 +40,7 @@ class HtmlRendererRegistryTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenForTypeGivenSupportedTypeThenReturnsRenderer() {
+    void testForType_supportedType_returnsRenderer() {
       when(buckets.activeBuckets())
           .thenReturn(List.of(new Bucket(DocumentType.CASELAW, "b", "V1/")));
       when(caselaw.supports(DocumentType.CASELAW)).thenReturn(true);

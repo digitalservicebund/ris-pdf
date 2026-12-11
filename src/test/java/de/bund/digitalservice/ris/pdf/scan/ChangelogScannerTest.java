@@ -74,7 +74,7 @@ class ChangelogScannerTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenScanGivenChangelogsThenQueuesDocumentsAndAdvancesCheckpointPerChangelog() {
+    void testScan_changelogs_queuesDocumentsAndAdvancesCheckpointPerChangelog() {
       when(reader.snapshot(bucket, null)).thenReturn(List.of(C1, C2));
       givenChangelogContent(C1, false, "V1/A/A.xml");
       givenChangelogContent(C2, false, "V1/B/B.xml");
@@ -90,7 +90,7 @@ class ChangelogScannerTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenScanGivenAttachmentsAndImagesThenNothingIsQueued() {
+    void testScan_attachmentsAndImages_nothingIsQueued() {
       when(reader.snapshot(bucket, null)).thenReturn(List.of(C1));
       givenChangelogContent(C1, false, "V1/A/image.png", "V1/A/attachment.xml", "V1/A/A.pdf");
 
@@ -102,7 +102,7 @@ class ChangelogScannerTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenScanGivenFailingChangelogThenCheckpointStaysAtLastCompleteOne() {
+    void testScan_failingChangelog_checkpointStaysAtLastCompleteOne() {
       when(reader.snapshot(bucket, null)).thenReturn(List.of(C1, C2, C3));
       givenChangelogContent(C1, false, "V1/A/A.xml");
       when(reader.read(any(), eq(C2))).thenThrow(new RisException("broken"));
@@ -116,7 +116,7 @@ class ChangelogScannerTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenScanGivenChangeAllThenFullScanAndCheckpointJumpsToLastSnapshotKey() {
+    void testScan_changeAll_fullScanAndCheckpointJumpsToLastSnapshotKey() {
       when(reader.snapshot(bucket, null)).thenReturn(List.of(C1, C2, C3));
       givenChangelogContent(C1, true);
 
@@ -130,7 +130,7 @@ class ChangelogScannerTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenScanGivenNoNewChangelogsThenNothingHappens() {
+    void testScan_noNewChangelogs_nothingHappens() {
       when(reader.snapshot(bucket, null)).thenReturn(List.of());
 
       scanner.scan(bucket);
@@ -144,7 +144,7 @@ class ChangelogScannerTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenScanAllGivenOneFailingBucketThenOtherBucketsAreStillScanned() {
+    void testScanAll_oneFailingBucket_otherBucketsAreStillScanned() {
       Bucket other = new Bucket(DocumentType.NORMS, "other", "V1/");
       when(registry.activeBuckets()).thenReturn(List.of(bucket, other));
       when(bucketState.checkpoint(bucket)).thenReturn(Optional.empty());

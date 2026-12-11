@@ -75,7 +75,7 @@ class PdfJobProcessorTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenProcessGivenExistingSourceThenUploadsPdfAndMarksUploaded() {
+    void testProcess_existingSource_uploadsPdfAndMarksUploaded() {
       givenRenderingWorks();
       when(storage.exists("V1/A/A.xml")).thenReturn(true);
 
@@ -89,7 +89,7 @@ class PdfJobProcessorTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenProcessGivenSourceDeletedMeanwhileThenNoUploadAndSourceMissing() {
+    void testProcess_sourceDeletedMeanwhile_noUploadAndSourceMissing() {
       givenRenderingWorks();
       when(storage.exists("V1/A/A.xml")).thenReturn(false);
 
@@ -101,7 +101,7 @@ class PdfJobProcessorTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenProcessGivenRenderFailureThenJobIsMarkedFailed() {
+    void testProcess_renderFailure_jobIsMarkedFailed() {
       when(storage.open("V1/A/A.xml")).thenReturn(new ByteArrayInputStream(new byte[0]));
       when(rendererRegistry.forType(DocumentType.CASELAW)).thenReturn(renderer);
       when(renderer.toHtml(any(), anyString(), any())).thenThrow(new RisException("broken xml"));
@@ -115,7 +115,7 @@ class PdfJobProcessorTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenProcessGivenPublisherFailureThenNoExceptionIsThrown() {
+    void testProcess_publisherFailure_noExceptionIsThrown() {
       givenRenderingWorks();
       when(storage.exists("V1/A/A.xml")).thenReturn(true);
       doThrow(new RisException("S3 down")).when(publisher).flushIfIdle(bucket);

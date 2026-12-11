@@ -68,8 +68,7 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenServiceRunsGivenPublishedCaselawThenPdfAndPdfChangelogAreWritten()
-      throws IOException {
+  void testServiceRuns_publishedCaselaw_pdfAndPdfChangelogAreWritten() throws IOException {
     S3_CLIENT.putObject(
         b -> b.bucket(BUCKET).key(XML_KEY),
         RequestBody.fromBytes(
@@ -100,8 +99,7 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenServiceRunsGivenLaterChangeThenPdfIsRenderedAgainAndOwnChangelogIsIgnored()
-      throws IOException {
+  void testServiceRuns_laterChange_pdfIsRenderedAgainAndOwnChangelogIsIgnored() throws IOException {
     S3_CLIENT.putObject(
         b -> b.bucket(BUCKET).key(XML_KEY),
         RequestBody.fromBytes(

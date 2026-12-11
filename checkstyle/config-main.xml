@@ -74,12 +74,12 @@
                value="Production method name ''{0}'' must follow standard camelCase."/>
     </module>
 
-    <!-- testWhen[methodName]Given[stateUnderTest]Then[expectedBehavior]() naming pattern for test code -->
+    <!-- testWhen_given_then() naming pattern; replace When with the method under test -->
     <module name="MethodName">
       <property name="id" value="testMethodNaming"/>
-      <property name="format" value="^(testWhen[A-z][a-zA-Z0-9]*Given[A-z][a-zA-Z0-9]+Then[A-z][a-zA-Z0-9]+)$"/>
+      <property name="format" value="^(test[A-Z][a-zA-Z0-9]*_[a-z][a-zA-Z0-9]*_[a-z][a-zA-Z0-9]*)$"/>
       <message key="name.invalidPattern"
-               value="Test method name ''{0}'' must follow the Method-State-Behavior pattern testWhen[methodName]Given[stateUnderTest]Then[expectedBehavior]()."/>
+               value="Test method name ''{0}'' must follow the testWhen_given_then() pattern."/>
     </module>
 
     <module name="SuppressionXpathSingleFilter">

@@ -26,7 +26,7 @@ class BucketRegistryTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenActiveBucketsGivenConfiguredTypesThenOnlyThoseAreReturned() {
+  void testActiveBuckets_configuredTypes_onlyThoseAreReturned() {
     var config =
         new BucketConfig(
             "ds-ris-cl-ldml-prod", "", "http://localhost:9000", "key", "secret", "eu-de");
@@ -39,7 +39,7 @@ class BucketRegistryTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenConfigOfGivenBucketThenCredentialsAreReturnedButNotInToString() {
+  void testConfigOf_bucket_credentialsAreReturnedButNotInToString() {
     var config =
         new BucketConfig("bucket", "V2/", "http://localhost:9000", "key", "secret", "eu-de");
     var registry = new BucketRegistry(properties(Map.of(DocumentType.NORMS, config)));
@@ -52,7 +52,7 @@ class BucketRegistryTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testWhenBucketConfigGivenPrefixWithoutSlashThenPrefixIsNotNormalized() {
+  void testBucketConfig_prefixWithoutSlash_prefixIsNotNormalized() {
     var config =
         new BucketConfig("bucket", "V2", "http://localhost:9000", "key", "secret", "eu-de");
 

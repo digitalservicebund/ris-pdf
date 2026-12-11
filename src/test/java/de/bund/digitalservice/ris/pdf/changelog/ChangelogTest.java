@@ -24,7 +24,7 @@ class ChangelogTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenParseGivenAllFieldsThenTheyAreRead() {
+    void testParse_allFields_theyAreRead() {
       var changelog = parse("{\"changed\":[\"a\"],\"deleted\":[\"b\"],\"change_all\":true}");
 
       assertThat(changelog).isEqualTo(new Changelog(List.of("a"), List.of("b"), true));
@@ -32,7 +32,7 @@ class ChangelogTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenParseGivenMissingAndUnknownFieldsThenDefaultsAreUsed() {
+    void testParse_missingAndUnknownFields_defaultsAreUsed() {
       var changelog = parse("{\"something\":{\"nested\":[1]}}");
 
       assertThat(changelog).isEqualTo(new Changelog(List.of(), List.of(), false));
@@ -40,7 +40,7 @@ class ChangelogTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenParseGivenNoJsonObjectThenThrows() {
+    void testParse_noJsonObject_throws() {
       assertThatThrownBy(() -> parse("[1]")).isInstanceOf(RisException.class);
     }
   }
@@ -50,7 +50,7 @@ class ChangelogTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenOfChangedGivenDuplicatesAndUnsortedKeysThenUniqueAndSorted() {
+    void testOfChanged_duplicatesAndUnsortedKeys_uniqueAndSorted() {
       var changelog = Changelog.ofChanged(List.of("V1/B/B.pdf", "V1/A/A.pdf", "V1/B/B.pdf"));
 
       assertThat(changelog.changed()).containsExactly("V1/A/A.pdf", "V1/B/B.pdf");
@@ -62,13 +62,13 @@ class ChangelogTest {
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenToJsonGivenOnlyChangedThenEmptyFieldsAreOmitted() {
+    void testToJson_onlyChanged_emptyFieldsAreOmitted() {
       assertThat(Changelog.ofChanged(List.of("a")).toJson()).isEqualTo("{\"changed\":[\"a\"]}");
     }
 
     @Test
     @Issue("RISDEV-13410")
-    void testWhenToJsonGivenChangeAllThenSnakeCaseFieldIsWritten() {
+    void testToJson_changeAll_snakeCaseFieldIsWritten() {
       assertThat(new Changelog(List.of(), List.of(), true).toJson())
           .isEqualTo("{\"change_all\":true}");
     }
