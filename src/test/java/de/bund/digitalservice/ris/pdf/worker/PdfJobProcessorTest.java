@@ -32,6 +32,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+import software.amazon.awssdk.core.exception.SdkClientException;
 
 @Epic("RISDEV-9854")
 @ExtendWith(MockitoExtension.class)
@@ -118,7 +119,9 @@ class PdfJobProcessorTest {
     void testProcess_publisherFailure_noExceptionIsThrown() {
       givenRenderingWorks();
       when(storage.exists("V1/A/A.xml")).thenReturn(true);
-      doThrow(new RisException("S3 down")).when(publisher).flushIfIdle(bucket);
+      doThrow(SdkClientException.create("S3 connection failed"))
+          .when(publisher)
+          .flushIfIdle(bucket);
 
       processor.process(work);
 

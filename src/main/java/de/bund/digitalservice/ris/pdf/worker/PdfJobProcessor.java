@@ -1,7 +1,6 @@
 package de.bund.digitalservice.ris.pdf.worker;
 
 import de.bund.digitalservice.ris.pdf.common.api.LoggingKeys;
-import de.bund.digitalservice.ris.pdf.common.api.RisException;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.BucketRegistry;
 import de.bund.digitalservice.ris.pdf.publish.PdfChangelogPublisher;
@@ -87,7 +86,7 @@ public class PdfJobProcessor {
     }
     try {
       publisher.flushIfIdle(bucket);
-    } catch (RisException e) {
+    } catch (RuntimeException e) {
       log.atError("worker.pdf-job-processor.flush-failed")
           .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())
           .setCauseArgument(e)

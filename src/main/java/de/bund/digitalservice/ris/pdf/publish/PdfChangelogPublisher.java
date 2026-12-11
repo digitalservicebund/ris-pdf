@@ -2,7 +2,6 @@ package de.bund.digitalservice.ris.pdf.publish;
 
 import de.bund.digitalservice.ris.pdf.changelog.Changelog;
 import de.bund.digitalservice.ris.pdf.common.api.LoggingKeys;
-import de.bund.digitalservice.ris.pdf.common.api.RisException;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.BucketRegistry;
 import de.bund.digitalservice.ris.pdf.storage.PublicationStorageFactory;
@@ -57,7 +56,7 @@ public class PdfChangelogPublisher {
     for (Bucket bucket : registry.activeBuckets()) {
       try {
         flush(bucket);
-      } catch (RisException e) {
+      } catch (RuntimeException e) {
         log.atError("publish.pdf-changelog-publisher.flush-failed")
             .addMdcArgument(LoggingKeys.BUCKET_NAME, bucket.name())
             .setCauseArgument(e)
@@ -71,7 +70,6 @@ public class PdfChangelogPublisher {
    * jobs. If writing fails, the jobs stay uploaded and the PDFs are not rendered again.
    *
    * @param bucket bucket to publish
-   * @throws RisException if the changelog cannot be written
    */
   public synchronized void flush(Bucket bucket) {
     List<PdfWork> uploaded = queue.findUploaded(bucket);
@@ -93,7 +91,6 @@ public class PdfChangelogPublisher {
    * Publishes immediately if the bucket has no due or running jobs left.
    *
    * @param bucket bucket to publish
-   * @throws RisException if the changelog cannot be written
    */
   public void flushIfIdle(Bucket bucket) {
     if (!queue.hasOpenWork(bucket)) {

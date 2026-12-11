@@ -4,7 +4,6 @@ import de.bund.digitalservice.ris.pdf.changelog.BucketStateService;
 import de.bund.digitalservice.ris.pdf.changelog.Changelog;
 import de.bund.digitalservice.ris.pdf.changelog.ChangelogReader;
 import de.bund.digitalservice.ris.pdf.common.api.LoggingKeys;
-import de.bund.digitalservice.ris.pdf.common.api.RisException;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.BucketRegistry;
 import de.bund.digitalservice.ris.pdf.document.DocumentationUnitResolver;
@@ -15,7 +14,6 @@ import lombok.CustomLog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import software.amazon.awssdk.core.exception.SdkException;
 
 /**
  * Reads new changelogs in S3 key order and turns changed documentation units into queued PDF jobs.
@@ -42,7 +40,7 @@ public class ChangelogScanner {
     for (Bucket bucket : registry.activeBuckets()) {
       try {
         scan(bucket);
-      } catch (RisException | SdkException e) {
+      } catch (RuntimeException e) {
         log.atError("scan.changelog-scanner.scan-failed")
             .addMdcArgument(LoggingKeys.BUCKET_NAME, bucket.name())
             .setCauseArgument(e)
@@ -57,8 +55,6 @@ public class ChangelogScanner {
    * jumps to the last changelog key in the S3-ordered snapshot taken at the start of this run.
    *
    * @param bucket bucket to scan
-   * @throws RisException if a changelog cannot be read or taken over; the checkpoint stays at the
-   *     last completely processed changelog
    */
   public void scan(Bucket bucket) {
     List<String> snapshot = reader.snapshot(bucket, bucketState.checkpoint(bucket).orElse(null));
