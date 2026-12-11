@@ -6,7 +6,12 @@ WORKDIR /backend
 # not on every source code change.
 COPY build.gradle.kts settings.gradle.kts gradlew ./
 COPY gradle/ ./gradle/
-RUN chmod +x gradlew && ./gradlew --no-daemon dependencies
+RUN chmod +x gradlew
+RUN --mount=type=secret,id=GITHUB_ACTOR \
+    --mount=type=secret,id=GITHUB_TOKEN \
+    GITHUB_ACTOR=$(cat /run/secrets/GITHUB_ACTOR) \
+    GITHUB_TOKEN=$(cat /run/secrets/GITHUB_TOKEN) \
+    ./gradlew --no-daemon dependencies
 
 COPY . /backend/
 RUN --mount=type=secret,id=GITHUB_ACTOR \

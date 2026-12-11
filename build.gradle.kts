@@ -28,8 +28,12 @@ repositories {
     maven {
         url = uri("https://maven.pkg.github.com/digitalservicebund/ris-html-transformation")
         credentials {
-            username = System.getenv("GH_PACKAGES_REPOSITORY_USER")
-            password = System.getenv("GH_PACKAGES_REPOSITORY_TOKEN")
+            username =
+                System.getenv("GH_PACKAGES_REPOSITORY_USER")
+                    ?: System.getenv("GITHUB_ACTOR")
+            password =
+                System.getenv("GH_PACKAGES_REPOSITORY_TOKEN")
+                    ?: System.getenv("GITHUB_TOKEN")
         }
     }
 }

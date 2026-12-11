@@ -20,6 +20,9 @@ jobs:
 
   checks-and-reports:
     uses: ./.github/workflows/checks-and-reports.yml
+    permissions:
+      contents: read
+      packages: read
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
@@ -29,12 +32,19 @@ jobs:
   build-and-scan-pr:
     uses: ./.github/workflows/build-and-scan-pr.yml
     if: github.ref != 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: read
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
   build-push-sign-main:
     uses: ./.github/workflows/build-push-sign-main.yml
     if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
     needs:
       - security-jobs
       - checks-and-reports
