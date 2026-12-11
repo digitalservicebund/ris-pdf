@@ -37,3 +37,9 @@ out/
 
 ### VS Code ###
 .vscode/
+
+/ris-data-migration
+/local-data/*
+!/local-data/*/
+/local-data/*/*
+!/local-data/*/.gitkeep

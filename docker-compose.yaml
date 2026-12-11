@@ -1,2 +1,81 @@
-services: {}
-  
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ris-pdf}
+      POSTGRES_USER: ${POSTGRES_USER:-ris-pdf}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ris-pdf}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio-data:/data
+
+  minio-init:
+    image: pgsty/mc:RELEASE.2026-09-16T00-00-00Z
+    depends_on:
+      minio:
+        condition: service_started
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    volumes:
+      - ${LOCAL_FILES_PATH:-./local-data}:/input-data:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        attempt=0
+        until mc ready local >/dev/null 2>&1; do
+          attempt=$$((attempt + 1))
+          if [ "$$attempt" -ge 60 ]; then
+            mc ready local
+            exit 1
+          fi
+          sleep 1
+        done
+        for bucket in \
+          ris-pdf-local-caselaw \
+          ris-pdf-local-norms \
+          ris-pdf-local-literature \
+          ris-pdf-local-adm-bsg-bag \
+          ris-pdf-local-adm-vvbund \
+          ris-pdf-local-adm-bzst
+        do
+          mc mb "local/$$bucket" --ignore-existing
+          if [ -d "/input-data/$$bucket" ]; then
+            mc mirror --exclude "*.DS_Store" --overwrite \
+              "/input-data/$$bucket/" "local/$$bucket/"
+          fi
+        done
+
+  weasyprint-service:
+    image: ghcr.io/schweizerischebundesbahnen/weasyprint-service:latest
+    init: true
+    environment:
+      LOG_LEVEL: ${WEASYPRINT_LOG_LEVEL:-INFO}
+      PYTHONUNBUFFERED: "1"
+    ports:
+      - "127.0.0.1:8080:9080"
+
+volumes:
+  postgres-data:
+  minio-data:

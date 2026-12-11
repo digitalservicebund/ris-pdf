@@ -1,0 +1,55 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ris-pdf
+    username: ris-pdf
+    password: ris-pdf
+
+ris:
+  pdf:
+    weasy-print:
+      url: http://localhost:8080
+      username: local
+      password: local
+    buckets:
+      CASELAW:
+        name: ris-pdf-local-caselaw
+        prefix: V1/
+        endpoint: http://localhost:9000
+        access-key-id: minioadmin
+        secret-access-key: minioadmin
+        region: us-east-1
+#      NORMS:
+#        name: ris-pdf-local-norms
+#        prefix: V1/
+#        endpoint: http://localhost:9000
+#        access-key-id: minioadmin
+#        secret-access-key: minioadmin
+#        region: us-east-1
+#      LITERATURE:
+#        name: ris-pdf-local-literature
+#        prefix: V1/
+#        endpoint: http://localhost:9000
+#        access-key-id: minioadmin
+#        secret-access-key: minioadmin
+#        region: us-east-1
+#      ADM_BSG_BAG:
+#        name: ris-pdf-local-adm-bsg-bag
+#        prefix: V1/
+#        endpoint: http://localhost:9000
+#        access-key-id: minioadmin
+#        secret-access-key: minioadmin
+#        region: us-east-1
+#      ADM_VVBUND:
+#        name: ris-pdf-local-adm-vvbund
+#        prefix: V1/
+#        endpoint: http://localhost:9000
+#        access-key-id: minioadmin
+#        secret-access-key: minioadmin
+#        region: us-east-1
+#      ADM_BZST:
+#        name: ris-pdf-local-adm-bzst
+#        prefix: V1/
+#        endpoint: http://localhost:9000
+#        access-key-id: minioadmin
+#        secret-access-key: minioadmin
+#        region: us-east-1
