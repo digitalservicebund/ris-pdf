@@ -22,15 +22,12 @@ public class WeasyPrintClient {
   /**
    * Creates the client.
    *
+   * @param builder Spring Boot-configured RestClient builder
    * @param properties service configuration
    * @param rateLimiter limiter applied to every request
    */
   @Autowired
-  public WeasyPrintClient(PdfProperties properties, WeasyPrintRateLimiter rateLimiter) {
-    this(RestClient.builder(), properties, rateLimiter);
-  }
-
-  WeasyPrintClient(
+  public WeasyPrintClient(
       RestClient.Builder builder, PdfProperties properties, WeasyPrintRateLimiter rateLimiter) {
     var config = properties.weasyPrint();
     this.restClient =
