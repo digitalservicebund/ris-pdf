@@ -88,4 +88,10 @@
                 value="//METHOD_DEF[not(MODIFIERS/ANNOTATION[.//IDENT[@text='Test' or @text='Theory' or @text='ParameterizedTest' or @text='RepeatedTest' or @text='TestFactory' or @text='TestTemplate']])]/IDENT"/>
     </module>
   </module>
+
+  <!-- Ignore production naming conventions in test code -->
+  <module name="SuppressionSingleFilter">
+    <property name="id" value="productionMethodNaming"/>
+    <property name="files" value=".*[\\/]src[\\/](test|integrationTest)[\\/].*"/>
+  </module>
 </module>
