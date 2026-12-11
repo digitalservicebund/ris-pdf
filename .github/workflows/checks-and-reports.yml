@@ -1,8 +1,6 @@
 on:
   workflow_call:
     secrets:
-      SONAR_TOKEN:
-        required: true
       GRADLE_ENCRYPTION_KEY:
         required: true
       REPORTS_BUCKET_ACCESS_KEY_ID:
@@ -51,6 +49,10 @@ jobs:
   sonarqube-quality-gate:
     if: ${{ github.actor != 'dependabot[bot]' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
     steps:
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,19 +70,20 @@ jobs:
           path: ~/.sonar/cache
           key: ${{ runner.os }}-sonar
 
-      - name: Sonar
+      - name: Run tests and generate coverage
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: ./gradlew sonar --no-daemon
+        run: ./gradlew test jacocoTestReport --no-daemon
+
+      - name: Secretless SonarQube Authentication
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@e805d875275f728fac1885b413934be6d7c63f65 # v8.4.1
 
       - name: Check SonarQube Quality Gate
         uses: sonarsource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa #v1.2.1
-        with:
-          scanMetadataReportFile: build/sonar/report-task.txt
         timeout-minutes: 3
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
       # Allure: copy previous report's history/ into allure-results before
       # generating the next report so Trends accumulate across CI runs.

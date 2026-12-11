@@ -1,5 +1,6 @@
 import org.gradle.kotlin.dsl.java
 import org.gradle.testing.jacoco.tasks.JacocoReport
+import java.util.Properties
 
 plugins {
     java
@@ -161,37 +162,22 @@ licenseReport {
         )
 }
 
-tasks.getByName("sonar") {
-    dependsOn("test")
-    dependsOn("jacocoTestReport")
-}
-
 sonar {
     properties {
-        // The project key is the original key, but Sonar shows the repository name anyway
-        property("sonar.projectKey", "digitalservicebund_ris-pdf")
-        property("sonar.organization", "digitalservicebund")
-        property("sonar.host.url", "https://sonarcloud.io")
-        property("sonar.token", System.getenv("SONAR_TOKEN"))
-
-        val standardSources =
-            sourceSets.main
-                .get()
-                .allSource.srcDirs
-                .filter { it.exists() }
-
-        val dynamicConfigs =
-            fileTree(rootDir) {
-                include("Dockerfile")
-                include("*.kts")
-                include(".github/workflows/**")
-            }.files
-
-        property("sonar.sources", (standardSources + dynamicConfigs).joinToString(","))
-
-        // Exclude application bootstrap and logging classes
-        property("sonar.coverage.exclusions", "**/Application.java,**/common/api/logging/**")
+        val sonarConfig =
+            Properties().apply {
+                rootProject.file("sonar-project.properties").inputStream().use { load(it) }
+            }
+        sonarConfig.forEach { key, value ->
+            property(key.toString(), value.toString())
+        }
+        System.getenv("SONAR_TOKEN")?.let { property("sonar.token", it) }
     }
+}
+
+tasks.named("sonar") {
+    dependsOn("test")
+    dependsOn("jacocoTestReport")
 }
 
 tasks.getByName<Jar>("jar") {
