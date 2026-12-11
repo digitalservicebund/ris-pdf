@@ -44,7 +44,7 @@ public record PdfProperties(
    * @param warmup time over which the rate limit ramps up after start
    */
   public record WeasyPrint(
-      String url,
+      @NotBlank String url,
       @NotBlank String username,
       @NotBlank String password,
       @DefaultValue("5") @Positive int rateLimitPerSecond,
