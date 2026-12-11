@@ -46,12 +46,26 @@ public class CaselawHtmlRenderer implements HtmlRenderer {
   private CaselawPdfXsltTransformer.ResolvedImage loadImage(
       PublicationStorage storage, String folder, String reference)
       throws CaselawPdfXsltTransformer.ImageResolver.ImageNotFoundException {
-    try (var image = storage.get(folder + reference)) {
-      return new CaselawPdfXsltTransformer.ResolvedImage(
-          image.content().readAllBytes(), image.contentType());
+    try {
+      if (containsParentDirectorySegment(reference)) {
+        throw new RisException("Image reference escapes the source folder: " + reference);
+      }
+      try (var image = storage.get(folder + reference)) {
+        return new CaselawPdfXsltTransformer.ResolvedImage(
+            image.content().readAllBytes(), image.contentType());
+      }
     } catch (IOException | RisException e) {
       throw new CaselawPdfXsltTransformer.ImageResolver.ImageNotFoundException(
           "Cannot load image " + reference, e);
     }
+  }
+
+  private boolean containsParentDirectorySegment(String reference) {
+    for (String segment : reference.replace('\\', '/').split("/")) {
+      if (segment.equals("..")) {
+        return true;
+      }
+    }
+    return false;
   }
 }
