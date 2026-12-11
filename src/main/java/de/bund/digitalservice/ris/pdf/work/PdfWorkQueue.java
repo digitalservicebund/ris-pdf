@@ -25,6 +25,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 @CustomLog
 public class PdfWorkQueue {
 
+  private static final int MAX_ATTEMPTS = 20;
+
   private final PdfWorkRepository repository;
   private final RetryPolicy retryPolicy;
   private final Clock clock;
@@ -98,10 +100,10 @@ public class PdfWorkQueue {
   }
 
   /**
-   * Claims the next due job for a worker: marks it as processing, counts the attempt and sets a
-   * lease. Jobs whose lease expired (for example after a pod restart) are claimed again.
+   * Claims the next due job for a worker, failing any expired leases that have reached the maximum
+   * number of attempts.
    *
-   * @return the claimed job, or empty if none is due
+   * @return the claimed job, or empty if no job is due
    */
   public Optional<PdfWork> claimNext() {
     claimLock.lock();
@@ -114,8 +116,18 @@ public class PdfWorkQueue {
 
   private Optional<PdfWork> claimDue() {
     Instant now = clock.instant();
-    Optional<PdfWork> due = repository.lockNext(now);
-    due.ifPresent(work -> {
+    while (true) {
+      Optional<PdfWork> due = repository.lockNext(now);
+      if (due.isEmpty()) {
+        return due;
+      }
+
+      PdfWork work = due.get();
+      if (work.getStatus() == PdfWorkStatus.PROCESSING && work.getAttemptCount() >= MAX_ATTEMPTS) {
+        failExhaustedAttempts(work, now);
+        continue;
+      }
+
       work.startAttempt(now, now.plus(properties.leaseDuration()));
       repository.save(work);
       log.atDebug("work.pdf-work-queue.attempt-started")
@@ -124,8 +136,23 @@ public class PdfWorkQueue {
           .addMdcArgument(LoggingKeys.WORK_ID, work.getId())
           .addMdcArgument(LoggingKeys.SOURCE_KEY, work.getSourceXmlKey())
           .log("Started attempt {} for work {} and document {}.");
-    });
-    return due;
+      return due;
+    }
+  }
+
+  private void failExhaustedAttempts(PdfWork work, Instant now) {
+    String error =
+        "Not finished after %d attempts. This was the maximum number of attempts. No error occurred."
+            .formatted(work.getAttemptCount());
+    work.markFailed(error, now);
+    repository.save(work);
+    log.atWarn("work.pdf-work-queue.document-failed")
+        .addKeyValue(LoggingKeys.BUCKET_NAME, work.getBucketName())
+        .addKeyValue(LoggingKeys.SOURCE_KEY, work.getSourceXmlKey())
+        .addKeyValue(LoggingKeys.WORK_ID, work.getId())
+        .addMdcArgument(LoggingKeys.ATTEMPT_COUNT, work.getAttemptCount())
+        .log(
+            "PDF work finally failed after {} attempts because it exhausted the possible attempts. No error occurred.");
   }
 
   /**
