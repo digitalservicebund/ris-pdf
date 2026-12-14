@@ -48,6 +48,7 @@ class ChangelogScannerIntegrationTest extends BaseIntegrationTest {
   }
 
   @Test
+  @Issue("RISDEV-13410")
   void testScan_prefixRelativeChangedPaths_areResolvedWithBucketPrefix() {
     putObject(
         C1,
