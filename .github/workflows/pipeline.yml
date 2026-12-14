@@ -132,7 +132,7 @@ jobs:
       METRICS_DEPLOYMENT_WEBHOOK_URL: ${{ secrets.METRICS_DEPLOYMENT_WEBHOOK_URL }}
       METRICS_WEBHOOK_TOKEN: ${{ secrets.METRICS_WEBHOOK_TOKEN }}
     with:
-      environment: production
+      environment: prod
       environment-github: production
       container-image-version: ${{ github.sha }}
 
