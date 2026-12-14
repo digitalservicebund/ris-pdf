@@ -11,42 +11,42 @@ ris:
       username: local
       password: local
     buckets:
-      CASELAW:
+      - document-type: CASELAW
         name: ris-pdf-local-caselaw
         prefix: V1/
         endpoint: http://localhost:9000
         access-key-id: minioadmin
         secret-access-key: minioadmin
         region: us-east-1
-#      NORMS:
+#      - document-type: NORMS
 #        name: ris-pdf-local-norms
 #        prefix: V1/
 #        endpoint: http://localhost:9000
 #        access-key-id: minioadmin
 #        secret-access-key: minioadmin
 #        region: us-east-1
-#      LITERATURE:
+#      - document-type: LITERATURE
 #        name: ris-pdf-local-literature
 #        prefix: V1/
 #        endpoint: http://localhost:9000
 #        access-key-id: minioadmin
 #        secret-access-key: minioadmin
 #        region: us-east-1
-#      ADM_BSG_BAG:
+#      - document-type: ADM_BSG_BAG
 #        name: ris-pdf-local-adm-bsg-bag
 #        prefix: V1/
 #        endpoint: http://localhost:9000
 #        access-key-id: minioadmin
 #        secret-access-key: minioadmin
 #        region: us-east-1
-#      ADM_VVBUND:
+#      - document-type: ADM_VVBUND
 #        name: ris-pdf-local-adm-vvbund
 #        prefix: V1/
 #        endpoint: http://localhost:9000
 #        access-key-id: minioadmin
 #        secret-access-key: minioadmin
 #        region: us-east-1
-#      ADM_BZST:
+#      - document-type: ADM_BZST
 #        name: ris-pdf-local-adm-bzst
 #        prefix: V1/
 #        endpoint: http://localhost:9000

@@ -1,6 +1,6 @@
 package de.bund.digitalservice.ris.pdf.config;
 
-/** Document types for which PDFs are generated; each type has its own publication bucket. */
+/** Document types for which PDFs are generated. */
 public enum DocumentType {
   CASELAW,
   NORMS,

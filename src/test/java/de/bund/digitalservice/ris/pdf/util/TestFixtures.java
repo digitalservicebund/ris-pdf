@@ -4,7 +4,7 @@ import de.bund.digitalservice.ris.pdf.config.BucketConfig;
 import de.bund.digitalservice.ris.pdf.config.DocumentType;
 import de.bund.digitalservice.ris.pdf.config.PdfProperties;
 import java.time.Duration;
-import java.util.Map;
+import java.util.List;
 
 /** Shared builders for unit tests. */
 public final class TestFixtures {
@@ -13,13 +13,18 @@ public final class TestFixtures {
 
   public static PdfProperties properties() {
     return properties(
-        Map.of(
-            DocumentType.CASELAW,
+        List.of(
             new BucketConfig(
-                "ds-ris-cl-ldml-test", "", "http://localhost:9000", "key", "secret", "eu-de")));
+                DocumentType.CASELAW,
+                "ds-ris-cl-ldml-test",
+                "",
+                "http://localhost:9000",
+                "key",
+                "secret",
+                "eu-de")));
   }
 
-  public static PdfProperties properties(Map<DocumentType, BucketConfig> buckets) {
+  public static PdfProperties properties(List<BucketConfig> buckets) {
     return new PdfProperties(
         buckets,
         20,

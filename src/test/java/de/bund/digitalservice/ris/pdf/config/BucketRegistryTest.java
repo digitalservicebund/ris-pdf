@@ -5,13 +5,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Issue;
 import java.time.Duration;
-import java.util.Map;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 @Epic("RISDEV-9854")
 class BucketRegistryTest {
 
-  private static PdfProperties properties(Map<DocumentType, BucketConfig> buckets) {
+  private static PdfProperties properties(List<BucketConfig> buckets) {
     return new PdfProperties(
         buckets,
         20,
@@ -27,8 +27,14 @@ class BucketRegistryTest {
   void testActiveBuckets_configuredTypes_onlyThoseAreReturned() {
     var config =
         new BucketConfig(
-            "ds-ris-cl-ldml-prod", "", "http://localhost:9000", "key", "secret", "eu-de");
-    var registry = new BucketRegistry(properties(Map.of(DocumentType.CASELAW, config)));
+            DocumentType.CASELAW,
+            "ds-ris-cl-ldml-prod",
+            "",
+            "http://localhost:9000",
+            "key",
+            "secret",
+            "eu-de");
+    var registry = new BucketRegistry(properties(List.of(config)));
 
     assertThat(registry.activeBuckets())
         .containsExactly(new Bucket(DocumentType.CASELAW, "ds-ris-cl-ldml-prod", ""));
@@ -39,8 +45,9 @@ class BucketRegistryTest {
   @Issue("RISDEV-13410")
   void testConfigOf_bucket_credentialsAreReturnedButNotInToString() {
     var config =
-        new BucketConfig("bucket", "V2/", "http://localhost:9000", "key", "secret", "eu-de");
-    var registry = new BucketRegistry(properties(Map.of(DocumentType.NORMS, config)));
+        new BucketConfig(
+            DocumentType.NORMS, "bucket", "V2/", "http://localhost:9000", "key", "secret", "eu-de");
+    var registry = new BucketRegistry(properties(List.of(config)));
     var bucket = registry.get("bucket", "V2/");
 
     assertThat(registry.configOf(bucket).secretAccessKey()).isEqualTo("secret");
@@ -52,7 +59,14 @@ class BucketRegistryTest {
   @Issue("RISDEV-13410")
   void testBucketConfig_prefixWithoutSlash_prefixIsNotNormalized() {
     var config =
-        new BucketConfig("bucket", "V2", "http://localhost:9000", "key", "secret", "eu-de");
+        new BucketConfig(
+            DocumentType.CASELAW,
+            "bucket",
+            "V2",
+            "http://localhost:9000",
+            "key",
+            "secret",
+            "eu-de");
 
     assertThat(config.prefix()).isEqualTo("V2");
   }

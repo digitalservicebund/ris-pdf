@@ -103,12 +103,13 @@ public abstract class BaseIntegrationTest {
     registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
     registry.add("spring.datasource.username", POSTGRES::getUsername);
     registry.add("spring.datasource.password", POSTGRES::getPassword);
-    registry.add("ris.pdf.buckets.CASELAW.name", () -> BUCKET);
-    registry.add("ris.pdf.buckets.CASELAW.prefix", () -> "V1/");
-    registry.add("ris.pdf.buckets.CASELAW.access-key-id", () -> "key");
-    registry.add("ris.pdf.buckets.CASELAW.secret-access-key", () -> "secret");
-    registry.add("ris.pdf.buckets.CASELAW.region", () -> "eu-de");
-    registry.add("ris.pdf.buckets.CASELAW.endpoint", S3::getHttpEndpoint);
+    registry.add("ris.pdf.buckets[0].document-type", () -> "CASELAW");
+    registry.add("ris.pdf.buckets[0].name", () -> BUCKET);
+    registry.add("ris.pdf.buckets[0].prefix", () -> "V1/");
+    registry.add("ris.pdf.buckets[0].access-key-id", () -> "key");
+    registry.add("ris.pdf.buckets[0].secret-access-key", () -> "secret");
+    registry.add("ris.pdf.buckets[0].region", () -> "eu-de");
+    registry.add("ris.pdf.buckets[0].endpoint", S3::getHttpEndpoint);
     registry.add(
         "ris.pdf.weasy-print.url", () -> "http://localhost:" + WEASYPRINT.getAddress().getPort());
     registry.add("ris.pdf.weasy-print.username", () -> "weasy-user");

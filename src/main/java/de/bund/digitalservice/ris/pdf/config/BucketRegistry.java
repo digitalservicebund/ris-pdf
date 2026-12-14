@@ -20,10 +20,9 @@ public class BucketRegistry {
    */
   public BucketRegistry(PdfProperties properties) {
     Map<Bucket, BucketConfig> resolved = new LinkedHashMap<>();
-    properties
-        .buckets()
-        .forEach((type, config) ->
-            resolved.put(new Bucket(type, config.name(), config.prefix()), config));
+    for (BucketConfig config : properties.buckets()) {
+      resolved.put(new Bucket(config.documentType(), config.name(), config.prefix()), config);
+    }
     this.configs = Map.copyOf(resolved);
     this.buckets = List.copyOf(resolved.keySet());
   }

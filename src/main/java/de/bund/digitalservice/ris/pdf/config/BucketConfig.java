@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
  * Configuration of one publication bucket. Credentials come from mounted secrets and must never be
  * logged.
  *
+ * @param documentType document type stored in this bucket
  * @param name S3 bucket name
  * @param prefix key prefix as configured; may be empty and is not normalized
  * @param endpoint required S3 endpoint
@@ -15,6 +16,7 @@ import jakarta.validation.constraints.NotNull;
  * @param region required S3 region
  */
 public record BucketConfig(
+    @NotNull DocumentType documentType,
     @NotBlank String name,
     @NotNull String prefix,
     @NotBlank String endpoint,

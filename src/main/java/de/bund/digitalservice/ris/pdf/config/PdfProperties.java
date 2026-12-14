@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.time.Duration;
-import java.util.Map;
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -13,7 +13,7 @@ import org.springframework.validation.annotation.Validated;
 /**
  * Externalized configuration of the PDF service.
  *
- * @param buckets bucket per document type; only configured document types are processed
+ * @param buckets configured buckets; only configured document types are processed
  * @param workerCount number of parallel PDF workers
  * @param weasyPrint WeasyPrint client settings
  * @param maxRetries retries after the first attempt
@@ -23,7 +23,7 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("ris.pdf")
 public record PdfProperties(
-    @NotNull @Valid Map<DocumentType, @Valid BucketConfig> buckets,
+    @NotNull @Valid List<@Valid BucketConfig> buckets,
     @DefaultValue("20") @Positive int workerCount,
     @DefaultValue @Valid WeasyPrint weasyPrint,
     @DefaultValue("3") int maxRetries,
