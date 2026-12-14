@@ -79,8 +79,7 @@ jobs:
       AUTO_MERGE_NEURIS_APP_PRIVATE_KEY: ${{ secrets.AUTO_MERGE_NEURIS_APP_PRIVATE_KEY }}
 
   deploy-staging:
-    # Temporarily disable deployment while keeping preceding CI jobs enabled.
-    if: ${{ false && github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/main' }}
     needs:
       - security-jobs
       - checks-and-reports
@@ -100,8 +99,7 @@ jobs:
       container-image-version: ${{ github.sha }}
 
   deploy-uat:
-    # Temporarily disable deployment while keeping preceding CI jobs enabled.
-    if: ${{ false && github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/main' }}
     needs:
       - deploy-staging
     uses: ./.github/workflows/deploy-job.yml
@@ -120,8 +118,7 @@ jobs:
       container-image-version: ${{ github.sha }}
 
   deploy-production:
-    # Temporarily disable deployment while keeping preceding CI jobs enabled.
-    if: ${{ false && github.ref == 'refs/heads/main' }}
+    if: ${{ github.ref == 'refs/heads/main' }}
     needs:
       - deploy-uat
     uses: ./.github/workflows/deploy-job.yml
