@@ -30,6 +30,23 @@ public record PdfProperties(
     @DefaultValue("15m") Duration retryBackoff,
     @DefaultValue("30m") Duration leaseDuration) {
 
+  @Override
+  public String toString() {
+    return "PdfProperties[buckets="
+        + buckets
+        + ", workerCount="
+        + workerCount
+        + ", weasyPrint="
+        + weasyPrint
+        + ", maxRetries="
+        + maxRetries
+        + ", retryBackoff="
+        + retryBackoff
+        + ", leaseDuration="
+        + leaseDuration
+        + "]";
+  }
+
   /**
    * WeasyPrint client settings.
    *
@@ -50,7 +67,10 @@ public record PdfProperties(
     public String toString() {
       return "WeasyPrint[url="
           + url
-          + ", credentials=<redacted>"
+          + ", usernameConfigured="
+          + !username.isBlank()
+          + ", passwordConfigured="
+          + !password.isBlank()
           + ", rateLimitPerSecond="
           + rateLimitPerSecond
           + ", warmup="

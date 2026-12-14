@@ -26,12 +26,18 @@ public record BucketConfig(
 
   @Override
   public String toString() {
-    return "BucketConfig[name="
+    return "BucketConfig[documentType="
+        + documentType
+        + ", name="
         + name
         + ", prefix="
         + prefix
         + ", endpoint="
         + endpoint
+        + ", accessKeyIdConfigured="
+        + (accessKeyId != null && !accessKeyId.isBlank())
+        + ", secretAccessKeyConfigured="
+        + (secretAccessKey != null && !secretAccessKey.isBlank())
         + ", region="
         + region
         + "]";
