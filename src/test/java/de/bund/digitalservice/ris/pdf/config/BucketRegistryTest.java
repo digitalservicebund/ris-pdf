@@ -46,12 +46,18 @@ class BucketRegistryTest {
   void testConfigOf_bucket_credentialsAreReturnedButNotInToString() {
     var config =
         new BucketConfig(
-            DocumentType.NORMS, "bucket", "V2/", "http://localhost:9000", "key", "secret", "eu-de");
+            DocumentType.NORMS,
+            "bucket",
+            "V2/",
+            "http://localhost:9000",
+            "123456789",
+            "abcdefghij",
+            "eu-de");
     var registry = new BucketRegistry(properties(List.of(config)));
     var bucket = registry.get("bucket", "V2/");
 
-    assertThat(registry.configOf(bucket).secretAccessKey()).isEqualTo("secret");
-    assertThat(config.toString()).doesNotContain("secret").doesNotContain("key");
+    assertThat(registry.configOf(bucket).secretAccessKey()).isEqualTo("abcdefghij");
+    assertThat(config.toString()).doesNotContain("abcdefghij").doesNotContain("123456789");
     assertThat(bucket.changelogPrefix()).isEqualTo("V2/changelogs/");
   }
 
