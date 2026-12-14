@@ -34,7 +34,8 @@ public class FullBucketScanner {
   public void scanAll(Bucket bucket, String triggeringChangelogKey) {
     var found = new AtomicLong();
     try (Stream<String> keys = storageFactory.forBucket(bucket).listKeys(bucket.prefix())) {
-      keys.map(key -> resolver.resolve(bucket, key))
+      keys.map(bucket::relativePath)
+          .map(path -> resolver.resolve(bucket, path))
           .flatMap(Optional::stream)
           .forEach(documentationUnit -> {
             queue.enqueue(documentationUnit, triggeringChangelogKey);

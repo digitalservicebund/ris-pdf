@@ -75,18 +75,18 @@ class ChangelogReaderTest {
     @Test
     @Issue("RISDEV-13410")
     void testRead_storedChangelog_itIsParsed() {
-      givenChangelog("{\"changed\":[\"V1/A/A.xml\"],\"deleted\":[\"V1/C/C.xml\"]}");
+      givenChangelog("{\"changed\":[\"A/A.xml\"],\"deleted\":[\"C/C.xml\"]}");
 
       Changelog result = new ChangelogReader(storageFactory).read(bucket, C1);
 
-      assertThat(result.changed()).containsExactly("V1/A/A.xml");
-      assertThat(result.deleted()).containsExactly("V1/C/C.xml");
+      assertThat(result.changed()).containsExactly("A/A.xml");
+      assertThat(result.deleted()).containsExactly("C/C.xml");
     }
 
     @Test
     @Issue("RISDEV-13410")
     void testRead_truncatedJson_throws() {
-      givenChangelog("{\"changed\":[\"V1/A/A.xml\",");
+      givenChangelog("{\"changed\":[\"A/A.xml\",");
 
       var reader = new ChangelogReader(storageFactory);
 

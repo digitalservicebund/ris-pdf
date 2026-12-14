@@ -75,8 +75,7 @@ class PdfPipelineIntegrationTest extends BaseIntegrationTest {
   void testPipelineRuns_changelog_pdfIsUploadedAndPdfChangelogPublished() {
     putObject("V1/A/A.xml", "<a/>");
     putObject("V1/B/B.xml", "<b/>");
-    putObject(
-        "V1/changelogs/2026-10-20T04:00:00Z.json", "{\"changed\":[\"V1/A/A.xml\",\"V1/B/B.xml\"]}");
+    putObject("V1/changelogs/2026-10-20T04:00:00Z.json", "{\"changed\":[\"A/A.xml\",\"B/B.xml\"]}");
 
     scanner.scan(bucket);
     processAllDue();
@@ -92,7 +91,7 @@ class PdfPipelineIntegrationTest extends BaseIntegrationTest {
   @Issue("RISDEV-13410")
   void testPipelineRuns_sourceDeletedDuringRendering_noPdfIsUploaded() {
     putObject("V1/A/A.xml", "<a/>");
-    putObject("V1/changelogs/2026-10-20T04:00:00Z.json", "{\"changed\":[\"V1/A/A.xml\"]}");
+    putObject("V1/changelogs/2026-10-20T04:00:00Z.json", "{\"changed\":[\"A/A.xml\"]}");
     when(weasyPrintClient.toPdfA2a("<html/>"))
         .thenAnswer(invocation -> {
           S3_CLIENT.deleteObject(b -> b.bucket(BUCKET).key("V1/A/A.xml"));

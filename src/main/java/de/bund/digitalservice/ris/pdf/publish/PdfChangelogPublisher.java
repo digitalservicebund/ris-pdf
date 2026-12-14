@@ -76,7 +76,9 @@ public class PdfChangelogPublisher {
     if (uploaded.isEmpty()) {
       return;
     }
-    Changelog changelog = Changelog.ofChanged(uploaded.stream().map(PdfWork::pdfKey).toList());
+    Changelog changelog =
+        Changelog.ofChanged(
+            uploaded.stream().map(PdfWork::pdfKey).map(bucket::relativePath).toList());
     String key = bucket.changelogPrefix() + TIMESTAMP.format(clock.instant()) + "-pdf.json";
     storageFactory.forBucket(bucket).putChangelog(key, changelog.toJson());
     queue.markDone(uploaded.stream().map(PdfWork::getId).toList());

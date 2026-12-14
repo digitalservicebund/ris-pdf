@@ -51,9 +51,9 @@ class ChangelogTest {
     @Test
     @Issue("RISDEV-13410")
     void testOfChanged_duplicatesAndUnsortedKeys_uniqueAndSorted() {
-      var changelog = Changelog.ofChanged(List.of("V1/B/B.pdf", "V1/A/A.pdf", "V1/B/B.pdf"));
+      var changelog = Changelog.ofChanged(List.of("B/B.pdf", "A/A.pdf", "B/B.pdf"));
 
-      assertThat(changelog.changed()).containsExactly("V1/A/A.pdf", "V1/B/B.pdf");
+      assertThat(changelog.changed()).containsExactly("A/A.pdf", "B/B.pdf");
     }
   }
 

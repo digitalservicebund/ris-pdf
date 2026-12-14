@@ -74,7 +74,7 @@ class PdfChangelogPublisherTest {
       verify(storage)
           .putChangelog(
               "V1/changelogs/2026-12-10T10:00:00.123Z-pdf.json",
-              "{\"changed\":[\"V1/A/A.pdf\",\"V1/B/B.pdf\"]}");
+              "{\"changed\":[\"A/A.pdf\",\"B/B.pdf\"]}");
       verify(queue).markDone(List.of(b.getId(), a.getId()));
     }
 

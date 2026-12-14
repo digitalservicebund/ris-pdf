@@ -4,22 +4,23 @@ import de.bund.digitalservice.ris.pdf.config.Bucket;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 
-/** Decides which changed keys are documentation-unit XMLs; everything else is ignored. */
+/** Resolves prefix-relative changelog paths to documentation units; everything else is ignored. */
 @Component
 public class DocumentationUnitResolver {
 
   /**
-   * Maps a key to a documentation unit if it is the unit's XML file in this bucket. Attachments,
-   * images, other XML files and keys outside the bucket prefix yield empty.
+   * Maps a prefix-relative path to a documentation unit if it is the unit's XML file in this
+   * bucket. Attachments, images and other XML files yield empty.
    *
-   * @param bucket bucket the key belongs to
-   * @param key full object key
+   * @param bucket bucket the path belongs to
+   * @param relativePath path from the changelog's {@code changed} array
    * @return the documentation unit, or empty if the key does not trigger PDF creation
    */
-  public Optional<DocumentationUnit> resolve(Bucket bucket, String key) {
-    if (!key.startsWith(bucket.prefix()) || !bucket.documentType().isMainXml(key)) {
+  public Optional<DocumentationUnit> resolve(Bucket bucket, String relativePath) {
+    String sourceXmlKey = bucket.fullKey(relativePath);
+    if (!bucket.documentType().isMainXml(sourceXmlKey)) {
       return Optional.empty();
     }
-    return Optional.of(new DocumentationUnit(bucket, key));
+    return Optional.of(new DocumentationUnit(bucket, sourceXmlKey));
   }
 }

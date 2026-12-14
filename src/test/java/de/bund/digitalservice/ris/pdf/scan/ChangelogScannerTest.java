@@ -76,8 +76,8 @@ class ChangelogScannerTest {
     @Issue("RISDEV-13410")
     void testScan_changelogs_queuesDocumentsAndAdvancesCheckpointPerChangelog() {
       when(reader.snapshot(bucket, null)).thenReturn(List.of(C1, C2));
-      givenChangelogContent(C1, false, "V1/A/A.xml");
-      givenChangelogContent(C2, false, "V1/B/B.xml");
+      givenChangelogContent(C1, false, "A/A.xml");
+      givenChangelogContent(C2, false, "B/B.xml");
 
       scanner.scan(bucket);
 
@@ -92,7 +92,7 @@ class ChangelogScannerTest {
     @Issue("RISDEV-13410")
     void testScan_attachmentsAndImages_nothingIsQueued() {
       when(reader.snapshot(bucket, null)).thenReturn(List.of(C1));
-      givenChangelogContent(C1, false, "V1/A/image.png", "V1/A/attachment.xml", "V1/A/A.pdf");
+      givenChangelogContent(C1, false, "A/image.png", "A/attachment.xml", "A/A.pdf");
 
       scanner.scan(bucket);
 
@@ -104,7 +104,7 @@ class ChangelogScannerTest {
     @Issue("RISDEV-13410")
     void testScan_failingChangelog_checkpointStaysAtLastCompleteOne() {
       when(reader.snapshot(bucket, null)).thenReturn(List.of(C1, C2, C3));
-      givenChangelogContent(C1, false, "V1/A/A.xml");
+      givenChangelogContent(C1, false, "A/A.xml");
       when(reader.read(any(), eq(C2))).thenThrow(new RisException("broken"));
 
       assertThatThrownBy(() -> scanner.scan(bucket)).isInstanceOf(RisException.class);

@@ -78,7 +78,7 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
         RequestBody.fromBytes(new byte[] {1, 2}));
     putObject(
         "V1/changelogs/2026-10-20T04:00:00Z.json",
-        "{\"changed\":[\"" + XML_KEY + "\",\"" + FOLDER + "bild.png\"]}");
+        "{\"changed\":[\"KORE000000001/KORE000000001.xml\",\"KORE000000001/bild.png\"]}");
 
     scanner.scan(bucket);
     runWorkers();
@@ -91,7 +91,8 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
     assertThat(read(PDF_KEY)).isEqualTo(new String(FAKE_PDF, StandardCharsets.UTF_8));
     List<String> pdfChangelogs = keysWithSuffix("-pdf.json");
     assertThat(pdfChangelogs).hasSize(1);
-    assertThat(read(pdfChangelogs.getFirst())).isEqualTo("{\"changed\":[\"" + PDF_KEY + "\"]}");
+    assertThat(read(pdfChangelogs.getFirst()))
+        .isEqualTo("{\"changed\":[\"KORE000000001/KORE000000001.pdf\"]}");
     assertThat(pdfWorkRepository.findAll())
         .extracting(PdfWork::getStatus)
         .containsExactly(PdfWorkStatus.DONE);
@@ -107,11 +108,15 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
     S3_CLIENT.putObject(
         b -> b.bucket(BUCKET).key(FOLDER + "bild.png").contentType("image/png"),
         RequestBody.fromBytes(new byte[] {1, 2}));
-    putObject("V1/changelogs/2026-10-20T04:00:00Z.json", "{\"changed\":[\"" + XML_KEY + "\"]}");
+    putObject(
+        "V1/changelogs/2026-10-20T04:00:00Z.json",
+        "{\"changed\":[\"KORE000000001/KORE000000001.xml\"]}");
     scanner.scan(bucket);
     runWorkers();
 
-    putObject("V1/changelogs/2026-10-20T05:00:00Z.json", "{\"changed\":[\"" + XML_KEY + "\"]}");
+    putObject(
+        "V1/changelogs/2026-10-20T05:00:00Z.json",
+        "{\"changed\":[\"KORE000000001/KORE000000001.xml\"]}");
     scanner.scan(bucket);
     runWorkers();
 
