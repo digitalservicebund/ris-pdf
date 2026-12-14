@@ -8,6 +8,10 @@ on:
       REPORTS_BUCKET_SECRET_ACCESS_KEY:
         required: false
 
+permissions:
+  contents: read
+  packages: read
+
 jobs:
   gradle-spotless-check:
     runs-on: ubuntu-latest

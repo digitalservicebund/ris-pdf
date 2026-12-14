@@ -4,6 +4,8 @@ on:
       GRADLE_ENCRYPTION_KEY:
         required: true
 
+permissions: {}
+
 jobs:
   build-push-sign-main:
     runs-on: ubuntu-latest

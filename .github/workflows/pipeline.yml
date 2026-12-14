@@ -11,12 +11,13 @@ on:
   # Allow to run this workflow manually
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   security-jobs:
     uses: ./.github/workflows/security-jobs.yml
     permissions:
       contents: read
-      security-events: write # trivy scan needs this
 
   checks-and-reports:
     uses: ./.github/workflows/checks-and-reports.yml
@@ -56,6 +57,7 @@ jobs:
     needs:
       - checks-and-reports
     uses: ./.github/workflows/push-reports-to-ris-reports.yml
+    permissions: {}
     with:
       SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
     secrets:
@@ -70,8 +72,8 @@ jobs:
       - checks-and-reports
     uses: ./.github/workflows/dependabot-auto-merge.yml
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
+      pull-requests: read
     secrets:
       AUTO_MERGE_NEURIS_APP_APP_ID: ${{ secrets.AUTO_MERGE_NEURIS_APP_APP_ID }}
       AUTO_MERGE_NEURIS_APP_PRIVATE_KEY: ${{ secrets.AUTO_MERGE_NEURIS_APP_PRIVATE_KEY }}

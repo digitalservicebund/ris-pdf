@@ -27,6 +27,8 @@ on:
       METRICS_WEBHOOK_TOKEN:
         required: true
 
+permissions: {}
+
 jobs:
   deploy:
     runs-on: ubuntu-latest

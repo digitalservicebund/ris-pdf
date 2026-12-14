@@ -1,6 +1,9 @@
 on:
   workflow_call:
 
+permissions:
+  contents: read
+
 jobs:
   security-scan-with-trivy-fs:
     runs-on: ubuntu-latest

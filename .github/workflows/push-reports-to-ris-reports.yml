@@ -12,6 +12,8 @@ on:
         type: string
         required: true
 
+permissions: {}
+
 jobs:
   push-reports-to-ris-reports:
     runs-on: ubuntu-latest
