@@ -23,7 +23,7 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("ris.pdf")
 public record PdfProperties(
-    @NotNull @Valid List<@Valid BucketConfig> buckets,
+    @NotNull List<@Valid BucketConfig> buckets,
     @DefaultValue("20") @Positive int workerCount,
     @DefaultValue @Valid WeasyPrint weasyPrint,
     @DefaultValue("3") int maxRetries,
