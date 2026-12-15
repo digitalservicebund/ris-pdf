@@ -36,19 +36,33 @@ runs:
 
     - name: Publish Trivy Output to Summary
       shell: bash
+      if: always()
+      env:
+        REPORT_FILE: ${{ inputs.package-name }}-vulnerabilities.txt
       run: |
-        if [[ -s ${{ inputs.package-name }}-vulnerabilities.txt ]]; then
+        if [[ -s "$REPORT_FILE" ]]; then
           # Print trivy result in Github Actions log
-          cat ${{ inputs.package-name }}-vulnerabilities.txt
+          cat "$REPORT_FILE"
           
           # Output for Github Step Summary
           {
             echo "### Security Output"
             echo "<details><summary>Click to expand</summary>"
             echo ""
-            echo '```terraform'
-            cat ${{ inputs.package-name }}-vulnerabilities.txt
+            echo '```text'
+            cat "$REPORT_FILE"
             echo '```'
             echo "</details>"
           } >> $GITHUB_STEP_SUMMARY
+        else
+          echo "::warning::Trivy did not produce $REPORT_FILE; check the scan step logs for its error."
         fi
+
+    - name: Upload human-readable Trivy report
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.package-name }}-vulnerabilities.txt
+        path: ${{ inputs.package-name }}-vulnerabilities.txt
+        retention-days: 3
+        if-no-files-found: warn
