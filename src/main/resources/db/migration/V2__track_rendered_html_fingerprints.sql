@@ -15,7 +15,3 @@ ALTER TABLE pdf_document_work
             'SOURCE_MISSING',
             'SKIPPED_UNCHANGED'
         ));
-
-CREATE INDEX idx_pdf_work_html_fingerprint
-    ON pdf_document_work (bucket_name, prefix, source_xml_key, updated_at DESC)
-    WHERE html_fingerprint IS NOT NULL;
