@@ -6,6 +6,7 @@ public enum PdfWorkStatus {
   PROCESSING,
   PDF_UPLOADED,
   DONE,
+  SKIPPED_UNCHANGED,
   FAILED,
   SOURCE_MISSING
 }

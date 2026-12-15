@@ -21,7 +21,8 @@ public final class TestFixtures {
                 "http://localhost:9000",
                 "key",
                 "secret",
-                "eu-de")));
+                "eu-de",
+                List.of())));
   }
 
   public static PdfProperties properties(List<BucketConfig> buckets) {

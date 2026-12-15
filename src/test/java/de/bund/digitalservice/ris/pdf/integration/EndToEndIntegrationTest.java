@@ -100,7 +100,8 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testServiceRuns_laterChange_pdfIsRenderedAgainAndOwnChangelogIsIgnored() throws IOException {
+  void testServiceRuns_laterUnchangedChange_pdfIsNotRenderedAndOwnChangelogIsIgnored()
+      throws IOException {
     S3_CLIENT.putObject(
         b -> b.bucket(BUCKET).key(XML_KEY),
         RequestBody.fromBytes(
@@ -120,7 +121,44 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
     scanner.scan(bucket);
     runWorkers();
 
+    assertThat(WEASYPRINT_REQUESTS).hasSize(1);
+    assertThat(keysWithSuffix("-pdf.json")).hasSize(1);
+    assertThat(pdfWorkRepository.findAll())
+        .extracting(PdfWork::getStatus)
+        .containsExactly(PdfWorkStatus.DONE, PdfWorkStatus.SKIPPED_UNCHANGED);
+  }
+
+  @Test
+  @Issue("RISDEV-13410")
+  void testServiceRuns_laterChangedContent_pdfIsRenderedAgainAndOwnChangelogIsIgnored()
+      throws IOException {
+    String originalXml =
+        new String(
+            new ClassPathResource("fixtures/caselaw-example.xml").getContentAsByteArray(),
+            StandardCharsets.UTF_8);
+    String changedXml =
+        originalXml.replace("Beispieltext der Entscheidung.", "Geaenderter Text der Entscheidung.");
+    assertThat(changedXml).isNotEqualTo(originalXml);
+
+    putObject(XML_KEY, originalXml);
+    S3_CLIENT.putObject(
+        b -> b.bucket(BUCKET).key(FOLDER + "bild.png").contentType("image/png"),
+        RequestBody.fromBytes(new byte[] {1, 2}));
+    putObject(
+        "V1/changelogs/2026-10-20T04:00:00Z.json",
+        "{\"changed\":[\"KORE000000001/KORE000000001.xml\"]}");
+    scanner.scan(bucket);
+    runWorkers();
+
+    putObject(XML_KEY, changedXml);
+    putObject(
+        "V1/changelogs/2026-10-20T05:00:00Z.json",
+        "{\"changed\":[\"KORE000000001/KORE000000001.xml\"]}");
+    scanner.scan(bucket);
+    runWorkers();
+
     assertThat(WEASYPRINT_REQUESTS).hasSize(2);
+    assertThat(WEASYPRINT_REQUESTS.getLast()).contains("Geaenderter Text der Entscheidung.");
     assertThat(keysWithSuffix("-pdf.json")).hasSize(2);
     assertThat(pdfWorkRepository.findAll())
         .extracting(PdfWork::getStatus)

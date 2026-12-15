@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.bund.digitalservice.ris.pdf.base.BaseIntegrationTest;
@@ -106,5 +107,32 @@ class PdfPipelineIntegrationTest extends BaseIntegrationTest {
     assertThat(pdfWorkRepository.findAll())
         .extracting(PdfWork::getStatus)
         .containsExactly(PdfWorkStatus.SOURCE_MISSING);
+  }
+
+  @Test
+  @Issue("RISDEV-13410")
+  void testPipelineRuns_existingPdfWithoutFingerprint_isRenderedThenUnchangedHtmlIsSkipped() {
+    putObject("V1/A/A.xml", "<a/>");
+    putObject("V1/A/A.pdf", "%PDF-fake");
+    putObject("V1/changelogs/2026-10-20T04:00:00Z.json", "{\"changed\":[\"A/A.xml\"]}");
+
+    scanner.scan(bucket);
+    processAllDue();
+
+    assertThat(keysWithSuffix(".pdf")).containsExactly("V1/A/A.pdf");
+    assertThat(keysWithSuffix("-pdf.json")).hasSize(1);
+    assertThat(pdfWorkRepository.findAll())
+        .extracting(PdfWork::getStatus)
+        .containsExactly(PdfWorkStatus.DONE);
+
+    putObject("V1/changelogs/2026-10-21T04:00:00Z.json", "{\"changed\":[\"A/A.xml\"]}");
+    scanner.scan(bucket);
+    processAllDue();
+
+    assertThat(keysWithSuffix("-pdf.json")).hasSize(1);
+    assertThat(pdfWorkRepository.findAll())
+        .extracting(PdfWork::getStatus)
+        .containsExactly(PdfWorkStatus.DONE, PdfWorkStatus.SKIPPED_UNCHANGED);
+    verify(weasyPrintClient).toPdfA2a(anyString());
   }
 }

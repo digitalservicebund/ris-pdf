@@ -103,6 +103,29 @@ public interface PdfWorkRepository extends JpaRepository<PdfWork, UUID> {
       String bucketName, String prefix, PdfWorkStatus status);
 
   /**
+   * Finds the most recently recorded rendered HTML fingerprint for a document.
+   *
+   * @param bucketName bucket name
+   * @param prefix key prefix
+   * @param sourceXmlKey documentation unit XML key
+   * @return latest fingerprint, if one has been recorded
+   */
+  @Query(
+      value =
+          """
+          SELECT html_fingerprint FROM pdf_document_work
+          WHERE bucket_name = :bucketName AND prefix = :prefix AND source_xml_key = :sourceXmlKey
+            AND html_fingerprint IS NOT NULL
+          ORDER BY updated_at DESC
+          LIMIT 1
+          """,
+      nativeQuery = true)
+  Optional<String> findLatestHtmlFingerprint(
+      @Param("bucketName") String bucketName,
+      @Param("prefix") String prefix,
+      @Param("sourceXmlKey") String sourceXmlKey);
+
+  /**
    * Whether jobs are due or running; pending retries in the future do not count.
    *
    * @param bucketName bucket name

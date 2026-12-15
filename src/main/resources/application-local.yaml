@@ -18,6 +18,10 @@ ris:
         access-key-id: minioadmin
         secret-access-key: minioadmin
         region: us-east-1
+        html-fingerprint-ignore-xpaths:
+          - "//head/meta[@name='dcterms.created']"
+          - "//head/meta[@name='dcterms.modified']"
+          - "//dl[@class='metadata-pdf']/div[dt[normalize-space(.)='Stand PDF:']]"
 #      - document-type: NORMS
 #        name: ris-pdf-local-norms
 #        prefix: V1/

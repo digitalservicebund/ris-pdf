@@ -111,6 +111,15 @@ public abstract class BaseIntegrationTest {
     registry.add("ris.pdf.buckets[0].region", () -> "eu-de");
     registry.add("ris.pdf.buckets[0].endpoint", S3::getHttpEndpoint);
     registry.add(
+        "ris.pdf.buckets[0].html-fingerprint-ignore-xpaths[0]",
+        () -> "//head/meta[@name='dcterms.created']");
+    registry.add(
+        "ris.pdf.buckets[0].html-fingerprint-ignore-xpaths[1]",
+        () -> "//head/meta[@name='dcterms.modified']");
+    registry.add(
+        "ris.pdf.buckets[0].html-fingerprint-ignore-xpaths[2]",
+        () -> "//dl[@class='metadata-pdf']/div[dt[normalize-space(.)='Stand PDF:']]");
+    registry.add(
         "ris.pdf.weasy-print.url", () -> "http://localhost:" + WEASYPRINT.getAddress().getPort());
     registry.add("ris.pdf.weasy-print.username", () -> "weasy-user");
     registry.add("ris.pdf.weasy-print.password", () -> "weasy-password");
