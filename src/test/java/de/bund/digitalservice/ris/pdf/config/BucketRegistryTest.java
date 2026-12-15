@@ -33,7 +33,8 @@ class BucketRegistryTest {
             "http://localhost:9000",
             "key",
             "secret",
-            "eu-de");
+            "eu-de",
+            List.of());
     var registry = new BucketRegistry(properties(List.of(config)));
 
     assertThat(registry.activeBuckets())
@@ -52,11 +53,14 @@ class BucketRegistryTest {
             "http://localhost:9000",
             "123456789",
             "abcdefghij",
-            "eu-de");
+            "eu-de",
+            List.of("//head/meta[@name='dcterms.created']"));
     var registry = new BucketRegistry(properties(List.of(config)));
     var bucket = registry.get("bucket", "V2/");
 
     assertThat(registry.configOf(bucket).secretAccessKey()).isEqualTo("abcdefghij");
+    assertThat(registry.configOf(bucket).htmlFingerprintIgnoreXpaths())
+        .containsExactly("//head/meta[@name='dcterms.created']");
     assertThat(config.toString()).doesNotContain("abcdefghij").doesNotContain("123456789");
     assertThat(bucket.changelogPrefix()).isEqualTo("V2/changelogs/");
   }
@@ -72,7 +76,8 @@ class BucketRegistryTest {
             "http://localhost:9000",
             "key",
             "secret",
-            "eu-de");
+            "eu-de",
+            List.of());
 
     assertThat(config.prefix()).isEqualTo("V2");
   }

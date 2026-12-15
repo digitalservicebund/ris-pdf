@@ -55,6 +55,7 @@ dependencies {
 
     implementation(libs.s3)
     implementation(libs.ris.html.transformation)
+    implementation(libs.jsoup)
     implementation(libs.apache.client)
     implementation(libs.netty.nio.client)
 

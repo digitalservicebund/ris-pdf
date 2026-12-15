@@ -62,7 +62,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
     assertThat(count(PdfWorkStatus.PENDING)).isEqualTo(1);
     assertThat(queue.claimNext()).isEmpty();
 
-    queue.markUploaded(claimed.getId());
+    queue.markUploaded(claimed.getId(), "fingerprint");
 
     assertThat(queue.claimNext()).isPresent();
   }
@@ -164,7 +164,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
   void testMarkDone_uploadedJobs_theyAreNoLongerListed() {
     queue.enqueue(documentationUnit, "c1");
     UUID id = queue.claimNext().orElseThrow().getId();
-    queue.markUploaded(id);
+    queue.markUploaded(id, "fingerprint");
 
     assertThat(queue.findUploaded(bucket)).hasSize(1);
 
@@ -172,5 +172,19 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
 
     assertThat(queue.findUploaded(bucket)).isEmpty();
     assertThat(count(PdfWorkStatus.DONE)).isEqualTo(1);
+  }
+
+  @Test
+  @Issue("RISDEV-13410")
+  void testMarkSkippedUnchanged_whenJobIsSkipped_thenItIsNotPublished() {
+    queue.enqueue(documentationUnit, "c1");
+    UUID id = queue.claimNext().orElseThrow().getId();
+
+    queue.markSkippedUnchanged(id, "fingerprint");
+
+    assertThat(count(PdfWorkStatus.SKIPPED_UNCHANGED)).isEqualTo(1);
+    assertThat(queue.latestHtmlFingerprint(bucket, SOURCE)).contains("fingerprint");
+    assertThat(queue.findUploaded(bucket)).isEmpty();
+    assertThat(queue.hasOpenWork(bucket)).isFalse();
   }
 }

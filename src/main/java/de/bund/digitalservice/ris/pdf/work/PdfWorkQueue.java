@@ -159,10 +159,34 @@ public class PdfWorkQueue {
    * Records a successful PDF upload; the job now waits for its PDF changelog.
    *
    * @param id job id
+   * @param htmlFingerprint fingerprint of the rendered HTML
    */
   @Transactional
-  public void markUploaded(UUID id) {
-    load(id).markUploaded(clock.instant());
+  public void markUploaded(UUID id, String htmlFingerprint) {
+    load(id).markUploaded(clock.instant(), htmlFingerprint);
+  }
+
+  /**
+   * Completes a job whose existing PDF already represents the same rendered content.
+   *
+   * @param id job id
+   * @param htmlFingerprint fingerprint of the rendered HTML
+   */
+  @Transactional
+  public void markSkippedUnchanged(UUID id, String htmlFingerprint) {
+    load(id).markSkippedUnchanged(htmlFingerprint, clock.instant());
+  }
+
+  /**
+   * Finds the last fingerprint recorded for a document.
+   *
+   * @param bucket bucket containing the document
+   * @param sourceXmlKey full source XML key
+   * @return last recorded fingerprint, if any
+   */
+  @Transactional(readOnly = true)
+  public Optional<String> latestHtmlFingerprint(Bucket bucket, String sourceXmlKey) {
+    return repository.findLatestHtmlFingerprint(bucket.name(), bucket.prefix(), sourceXmlKey);
   }
 
   /**

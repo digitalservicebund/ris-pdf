@@ -15,8 +15,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * One requested PDF creation. Finished rows ({@code DONE}, {@code FAILED}, {@code SOURCE_MISSING})
- * are kept as history and never reused for later requests.
+ * One requested PDF creation. Finished rows are kept as history and never reused for later
+ * requests.
  */
 @Entity
 @Table(name = "pdf_document_work")
@@ -40,6 +40,7 @@ public class PdfWork {
   private Instant nextAttemptAt;
   private Instant leaseUntil;
   private String lastError;
+  private String htmlFingerprint;
   private Instant createdAt;
   private Instant updatedAt;
   private Instant pdfUploadedAt;
@@ -94,11 +95,27 @@ public class PdfWork {
    * Records that the PDF was uploaded and now waits for its changelog.
    *
    * @param now upload time
+   * @param htmlFingerprint fingerprint of the rendered HTML
    */
-  public void markUploaded(Instant now) {
+  public void markUploaded(Instant now, String htmlFingerprint) {
     this.status = PdfWorkStatus.PDF_UPLOADED;
+    this.htmlFingerprint = htmlFingerprint;
     this.leaseUntil = null;
     this.pdfUploadedAt = now;
+    this.updatedAt = now;
+  }
+
+  /**
+   * Completes the job because the existing PDF already represents the same rendered content.
+   *
+   * @param htmlFingerprint fingerprint of the rendered HTML
+   * @param now completion time
+   */
+  public void markSkippedUnchanged(String htmlFingerprint, Instant now) {
+    this.status = PdfWorkStatus.SKIPPED_UNCHANGED;
+    this.htmlFingerprint = htmlFingerprint;
+    this.leaseUntil = null;
+    this.completedAt = now;
     this.updatedAt = now;
   }
 
