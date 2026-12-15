@@ -8,10 +8,10 @@ import java.util.HexFormat;
 import java.util.List;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 /** Creates stable fingerprints of the HTML that is used to generate a PDF. */
-@Component
+@Service
 public class HtmlFingerprintService {
 
   private static final String FINGERPRINT_VERSION = "html-fingerprint-v1";
