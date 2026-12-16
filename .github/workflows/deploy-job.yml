@@ -54,7 +54,7 @@ jobs:
           argocd_server: ${{ secrets.ARGOCD_SERVER_STACKIT }}
           wait_for_healthy_app: false
       - name: Track deploy
-        uses: digitalservicebund/track-deployment@e5d2262c109590c7af668dd176ae848566500004 # v1.3.0
+        uses: digitalservicebund/track-deployment@6ea25968fae280f0ab3e3ea24af2bea1553ff53c # v1.4.0
         with:
           project: ris-pdf
           environment: ${{ inputs.environment-github }}
