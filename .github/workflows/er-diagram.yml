@@ -1,0 +1,34 @@
+name: ER Diagram
+run-name: "Generate ER Diagram for ${{ github.sha }}"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/main/resources/db/migration/**"
+      - ".github/workflows/er-diagram.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  generate-entity-relationship-diagram:
+    runs-on: ubuntu-latest
+    if: ${{ github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: read
+    steps:
+      - uses: digitalservicebund/generate-tbls-er-report@45fe935c413dd96f46c1421ca10bea3d4d1234bb
+        with:
+          source_repo: digitalservicebund/ris-pdf
+          source_ref: ${{ github.sha }}
+          database_name: "RIS PDF"
+          database_desc: "Tabellen für die PDF-Verarbeitung."
+          migrations_path: src/main/resources/db/migration
+          destination_path: entity-relationship-diagrams-v2/ris-pdf
+          flyway_version: "12.8.1"
+          postgres_version: "17"
+          BUCKET_ACCESS_KEY_ID: ${{ secrets.REPORTS_BUCKET_ACCESS_KEY_ID }}
+          BUCKET_SECRET_ACCESS_KEY: ${{ secrets.REPORTS_BUCKET_SECRET_ACCESS_KEY }}
+          slack_channel_id: ${{ vars.SLACK_CHANNEL_ID }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
