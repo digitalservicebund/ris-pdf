@@ -100,8 +100,8 @@ public class PdfWorkQueue {
   }
 
   /**
-   * Claims the next due job for a worker, failing any expired leases that have reached the maximum
-   * number of attempts.
+   * Claims a due pending job before attempting expired processing leases. Expired leases that have
+   * reached the maximum number of attempts are failed.
    *
    * @return the claimed job, or empty if no job is due
    */
@@ -116,28 +116,33 @@ public class PdfWorkQueue {
 
   private Optional<PdfWork> claimDue() {
     Instant now = clock.instant();
-    while (true) {
-      Optional<PdfWork> due = repository.lockNext(now);
-      if (due.isEmpty()) {
-        return due;
-      }
-
-      PdfWork work = due.get();
-      if (work.getStatus() == PdfWorkStatus.PROCESSING && work.getAttemptCount() >= MAX_ATTEMPTS) {
-        failExhaustedAttempts(work, now);
-        continue;
-      }
-
-      work.startAttempt(now, now.plus(properties.leaseDuration()));
-      repository.save(work);
-      log.atDebug("work.pdf-work-queue.attempt-started")
-          .addKeyValue(LoggingKeys.BUCKET_NAME, work.getBucketName())
-          .addMdcArgument(LoggingKeys.ATTEMPT_COUNT, work.getAttemptCount())
-          .addMdcArgument(LoggingKeys.WORK_ID, work.getId())
-          .addMdcArgument(LoggingKeys.SOURCE_KEY, work.getSourceXmlKey())
-          .log("Started attempt {} for work {} and document {}.");
-      return due;
+    Optional<PdfWork> duePending = repository.lockNextDuePending(now);
+    if (duePending.isPresent()) {
+      startAttempt(duePending.get(), now);
+      return duePending;
     }
+
+    Optional<PdfWork> expiredProcessing;
+    while ((expiredProcessing = repository.lockNextExpiredProcessing(now)).isPresent()) {
+      PdfWork work = expiredProcessing.get();
+      if (work.getAttemptCount() < MAX_ATTEMPTS) {
+        startAttempt(work, now);
+        return Optional.of(work);
+      }
+      failExhaustedAttempts(work, now);
+    }
+    return Optional.empty();
+  }
+
+  private void startAttempt(PdfWork work, Instant now) {
+    work.startAttempt(now, now.plus(properties.leaseDuration()));
+    repository.save(work);
+    log.atDebug("work.pdf-work-queue.attempt-started")
+        .addKeyValue(LoggingKeys.BUCKET_NAME, work.getBucketName())
+        .addMdcArgument(LoggingKeys.ATTEMPT_COUNT, work.getAttemptCount())
+        .addMdcArgument(LoggingKeys.WORK_ID, work.getId())
+        .addMdcArgument(LoggingKeys.SOURCE_KEY, work.getSourceXmlKey())
+        .log("Started attempt {} for work {} and document {}.");
   }
 
   private void failExhaustedAttempts(PdfWork work, Instant now) {

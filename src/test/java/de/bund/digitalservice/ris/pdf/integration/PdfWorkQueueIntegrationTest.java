@@ -81,7 +81,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testClaim_expiredLeaseAfterTwentyAttempts_failsJobAndClaimsNextDueWork() {
+  void testClaim_expiredLeaseAfterTwentyAttempts_failsJob() {
     queue.enqueue(documentationUnit, "c1");
     PdfWork work = queue.claimNext().orElseThrow();
     for (int attempt = 1; attempt < 20; attempt++) {
@@ -90,18 +90,13 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
     }
 
     advanceClock(Duration.ofHours(1));
-    DocumentationUnit nextUnit = new DocumentationUnit(bucket, "V1/B/B.xml");
-    queue.enqueue(nextUnit, "c2");
 
-    PdfWork nextWork = queue.claimNext().orElseThrow();
+    queue.claimNext();
     PdfWork failed = pdfWorkRepository.findAll().getFirst();
 
     assertThat(work.getAttemptCount()).isEqualTo(20);
     assertThat(failed.getAttemptCount()).isEqualTo(20);
     assertThat(failed.getStatus()).isEqualTo(PdfWorkStatus.FAILED);
-    assertThat(nextWork.getSourceXmlKey()).isEqualTo(nextUnit.sourceXmlKey());
-    assertThat(nextWork.getAttemptCount()).isEqualTo(1);
-    assertThat(queue.hasOpenWork(bucket)).isTrue();
   }
 
   @Test

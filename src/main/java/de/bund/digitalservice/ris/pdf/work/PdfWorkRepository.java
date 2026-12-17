@@ -74,10 +74,28 @@ public interface PdfWorkRepository extends JpaRepository<PdfWork, UUID> {
       @Param("pending") PdfWorkStatus pending);
 
   /**
-   * Locks the next due job for a worker. Jobs are due if pending with a reached {@code
-   * next_attempt_at} or processing with an expired lease. A pending job is skipped while another
-   * job of the same source file is processing, so that a source file is never processed twice at
-   * the same time. Rows locked by another transaction are skipped.
+   * Locks an expired processing job that has exhausted its attempts.
+   *
+   * @param now reference time
+   * @param maxAttempts maximum number of attempts
+   * @return the locked job, if an exhausted lease exists
+   */
+  @Query(
+      nativeQuery = true,
+      value =
+          """
+          SELECT w.* FROM pdf_document_work w
+          WHERE w.status = 'PROCESSING' AND w.lease_until < :now AND w.attempt_count >= :maxAttempts
+          ORDER BY w.lease_until
+          LIMIT 1
+          FOR UPDATE SKIP LOCKED
+          """)
+  Optional<PdfWork> lockNextExhaustedProcessing(
+      @Param("now") Instant now, @Param("maxAttempts") int maxAttempts);
+
+  /**
+   * Locks the earliest due pending job that has no other processing job for its source. Rows locked
+   * by another transaction are skipped.
    *
    * @param now reference time
    * @return the locked job, if one is due
@@ -87,17 +105,35 @@ public interface PdfWorkRepository extends JpaRepository<PdfWork, UUID> {
       value =
           """
           SELECT w.* FROM pdf_document_work w
-          WHERE ((w.status = 'PENDING' AND w.next_attempt_at <= :now
-                  AND NOT EXISTS (SELECT 1 FROM pdf_document_work o
-                                  WHERE o.bucket_name = w.bucket_name AND o.prefix = w.prefix
-                                    AND o.source_xml_key = w.source_xml_key
-                                    AND o.status = 'PROCESSING'))
-              OR (w.status = 'PROCESSING' AND w.lease_until < :now))
+          WHERE w.status = 'PENDING' AND w.next_attempt_at <= :now
+            AND NOT EXISTS (SELECT 1 FROM pdf_document_work o
+                            WHERE o.bucket_name = w.bucket_name AND o.prefix = w.prefix
+                              AND o.source_xml_key = w.source_xml_key
+                              AND o.status = 'PROCESSING')
           ORDER BY w.next_attempt_at
           LIMIT 1
           FOR UPDATE SKIP LOCKED
           """)
-  Optional<PdfWork> lockNext(@Param("now") Instant now);
+  Optional<PdfWork> lockNextDuePending(@Param("now") Instant now);
+
+  /**
+   * Locks the earliest expired processing job for lease recovery. Rows locked by another
+   * transaction are skipped.
+   *
+   * @param now reference time
+   * @return the locked job, if a lease expired
+   */
+  @Query(
+      nativeQuery = true,
+      value =
+          """
+          SELECT w.* FROM pdf_document_work w
+          WHERE w.status = 'PROCESSING' AND w.lease_until < :now
+          ORDER BY w.lease_until
+          LIMIT 1
+          FOR UPDATE SKIP LOCKED
+          """)
+  Optional<PdfWork> lockNextExpiredProcessing(@Param("now") Instant now);
 
   /**
    * Finds uploaded PDFs that wait for a PDF changelog.

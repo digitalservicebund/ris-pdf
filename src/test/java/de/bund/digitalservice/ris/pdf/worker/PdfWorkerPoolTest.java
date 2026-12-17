@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics;
+import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics.WorkerState;
 import de.bund.digitalservice.ris.pdf.util.TestFixtures;
 import de.bund.digitalservice.ris.pdf.work.PdfWork;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
@@ -40,6 +41,7 @@ class PdfWorkerPoolTest {
       assertThat(pool.processNext()).isTrue();
 
       verify(processor).process(work);
+      verify(metrics).setWorkerState(WorkerState.CLAIMING_WORK);
     }
 
     @Test
@@ -51,6 +53,7 @@ class PdfWorkerPoolTest {
       assertThat(pool.processNext()).isFalse();
 
       verify(processor, never()).process(any());
+      verify(metrics).setWorkerState(WorkerState.CLAIMING_WORK);
     }
   }
 }

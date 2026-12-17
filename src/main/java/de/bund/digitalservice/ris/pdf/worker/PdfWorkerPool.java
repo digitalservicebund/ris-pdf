@@ -4,8 +4,10 @@ import de.bund.digitalservice.ris.pdf.common.api.LoggingKeys;
 import de.bund.digitalservice.ris.pdf.config.PdfProperties;
 import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics;
 import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics.WorkerState;
+import de.bund.digitalservice.ris.pdf.work.PdfWork;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
 import java.time.Duration;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -58,8 +60,13 @@ public class PdfWorkerPool implements SmartLifecycle {
    * @return true if a job was processed, false if none was due
    */
   public boolean processNext() {
-    metrics.setWorkerState(WorkerState.WAITING_FOR_WORK);
-    var claimed = queue.claimNext();
+    metrics.setWorkerState(WorkerState.CLAIMING_WORK);
+    Optional<PdfWork> claimed;
+    try {
+      claimed = queue.claimNext();
+    } finally {
+      metrics.setWorkerState(WorkerState.WAITING_FOR_WORK);
+    }
     if (claimed.isEmpty()) {
       return false;
     }

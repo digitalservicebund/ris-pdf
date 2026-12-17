@@ -79,6 +79,7 @@ public class PdfMonitoringMetrics {
   /** Current high-level worker activity. */
   public enum WorkerState {
     WAITING_FOR_WORK,
+    CLAIMING_WORK,
     PROCESSING,
     READING_SOURCE,
     WAITING_FOR_API_RATE_LIMIT,
