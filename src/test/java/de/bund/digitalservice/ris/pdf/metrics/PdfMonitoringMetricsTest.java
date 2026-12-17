@@ -27,7 +27,7 @@ class PdfMonitoringMetricsTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void setWorkerState_updatesCurrentActivityAndRemovesItWhenWorkerStops() {
+  void testSetWorkerState_workerChanges_stateCountsTrackAndClearWorkerActivity() {
     metrics.workerStarted();
     metrics.setWorkerState(WorkerState.WAITING_FOR_API_RESPONSE);
 
@@ -46,7 +46,7 @@ class PdfMonitoringMetricsTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void queueGauge_reportsCurrentCountForStatus() {
+  void testQueueGauge_pendingEntries_countIsExposed() {
     when(repository.countByStatus(PdfWorkStatus.PENDING)).thenReturn(42L);
 
     assertThat(meterRegistry.get("ris.pdf.queue.entries").tag("status", "pending").gauge().value())
