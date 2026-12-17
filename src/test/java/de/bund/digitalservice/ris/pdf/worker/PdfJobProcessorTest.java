@@ -13,6 +13,7 @@ import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.BucketConfig;
 import de.bund.digitalservice.ris.pdf.config.BucketRegistry;
 import de.bund.digitalservice.ris.pdf.config.DocumentType;
+import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics;
 import de.bund.digitalservice.ris.pdf.publish.PdfChangelogPublisher;
 import de.bund.digitalservice.ris.pdf.render.HtmlFingerprintService;
 import de.bund.digitalservice.ris.pdf.render.HtmlRenderer;
@@ -50,6 +51,7 @@ class PdfJobProcessorTest {
   @Mock private HtmlRendererRegistry rendererRegistry;
   @Mock private HtmlRenderer renderer;
   @Mock private HtmlFingerprintService fingerprintService;
+  @Mock private PdfMonitoringMetrics metrics;
   @Mock private WeasyPrintClient weasyPrintClient;
   @Mock private PdfWorkQueue queue;
   @Mock private PdfChangelogPublisher publisher;
@@ -68,6 +70,7 @@ class PdfJobProcessorTest {
             storageFactory,
             rendererRegistry,
             fingerprintService,
+            metrics,
             weasyPrintClient,
             queue,
             publisher);

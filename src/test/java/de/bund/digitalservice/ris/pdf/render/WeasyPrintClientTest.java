@@ -11,6 +11,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import de.bund.digitalservice.ris.pdf.common.api.RisException;
+import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics;
 import de.bund.digitalservice.ris.pdf.util.TestFixtures;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Issue;
@@ -35,7 +36,11 @@ class WeasyPrintClientTest {
     RestClient.Builder builder = RestClient.builder();
     server = MockRestServiceServer.bindTo(builder).build();
     client =
-        new WeasyPrintClient(builder, TestFixtures.properties(), mock(WeasyPrintRateLimiter.class));
+        new WeasyPrintClient(
+            builder,
+            TestFixtures.properties(),
+            mock(WeasyPrintRateLimiter.class),
+            mock(PdfMonitoringMetrics.class));
   }
 
   @Nested

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics;
 import de.bund.digitalservice.ris.pdf.util.TestFixtures;
 import de.bund.digitalservice.ris.pdf.work.PdfWork;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
@@ -25,6 +26,7 @@ class PdfWorkerPoolTest {
   @Mock private PdfWorkQueue queue;
   @Mock private PdfJobProcessor processor;
   @Mock private PdfWork work;
+  @Mock private PdfMonitoringMetrics metrics;
 
   @Nested
   class ProcessNext {
@@ -33,7 +35,7 @@ class PdfWorkerPoolTest {
     @Issue("RISDEV-13410")
     void testProcessNext_dueJob_itIsProcessed() {
       when(queue.claimNext()).thenReturn(Optional.of(work));
-      var pool = new PdfWorkerPool(queue, processor, TestFixtures.properties());
+      var pool = new PdfWorkerPool(queue, processor, TestFixtures.properties(), metrics);
 
       assertThat(pool.processNext()).isTrue();
 
@@ -44,7 +46,7 @@ class PdfWorkerPoolTest {
     @Issue("RISDEV-13410")
     void testProcessNext_noDueJob_nothingIsProcessed() {
       when(queue.claimNext()).thenReturn(Optional.empty());
-      var pool = new PdfWorkerPool(queue, processor, TestFixtures.properties());
+      var pool = new PdfWorkerPool(queue, processor, TestFixtures.properties(), metrics);
 
       assertThat(pool.processNext()).isFalse();
 
