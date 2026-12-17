@@ -4,12 +4,13 @@ import de.bund.digitalservice.ris.pdf.common.api.LoggingKeys;
 import de.bund.digitalservice.ris.pdf.common.api.RisException;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.PdfProperties;
-import de.bund.digitalservice.ris.pdf.document.DocumentationUnit;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.locks.ReentrantLock;
 import lombok.CustomLog;
@@ -24,6 +25,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 @CustomLog
 public class PdfWorkQueue {
+
+  /** Number of documentation units per {@link #enqueueAll} call. */
+  public static final int ENQUEUE_BATCH_SIZE = 1000;
 
   private static final int MAX_ATTEMPTS = 20;
 
@@ -57,46 +61,35 @@ public class PdfWorkQueue {
   }
 
   /**
-   * Requests a PDF for a documentation unit. A still pending job for the unit absorbs the request;
-   * if the job already started, finished or failed, a new pending job is created. Re-reading the
-   * same changelog does not create further jobs.
+   * Requests PDFs for several documentation units of one bucket from the same changelog.
    *
-   * @param documentationUnit unit to render
-   * @param inputEventKey key of the changelog that requests the PDF
+   * @param bucket bucket containing the documentation units
+   * @param sourceXmlKeys full XML keys of the documentation units
+   * @param inputEventKey key of the changelog that requests the PDFs
    */
   @Transactional
-  public void enqueue(DocumentationUnit documentationUnit, String inputEventKey) {
-    Bucket bucket = documentationUnit.bucket();
-    String sourceKey = documentationUnit.sourceXmlKey();
-    if (repository.existsByBucketNameAndPrefixAndSourceXmlKeyAndLastInputEventKey(
-        bucket.name(), bucket.prefix(), sourceKey, inputEventKey)) {
-      log.atDebug("work.pdf-work-queue.duplicate-changelog-ignored")
-          .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())
-          .addMdcArgument(LoggingKeys.SOURCE_KEY, sourceKey)
-          .addMdcArgument(LoggingKeys.CHANGELOG_KEY, inputEventKey)
-          .log("Ignoring already processed changelog {} for document {}.");
+  public void enqueueAll(Bucket bucket, Collection<String> sourceXmlKeys, String inputEventKey) {
+    Set<String> keys = new LinkedHashSet<>(sourceXmlKeys);
+    if (keys.isEmpty()) {
       return;
     }
     Instant now = clock.instant();
-    int merged =
-        repository.coalescePending(
-            bucket.name(), bucket.prefix(), sourceKey, inputEventKey, now, PdfWorkStatus.PENDING);
-    if (merged == 0) {
-      PdfWork work = PdfWork.pending(bucket, sourceKey, inputEventKey, now);
-      repository.save(work);
-      log.atDebug("work.pdf-work-queue.enqueued")
-          .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())
-          .addMdcArgument(LoggingKeys.SOURCE_KEY, sourceKey)
-          .addMdcArgument(LoggingKeys.CHANGELOG_KEY, inputEventKey)
-          .addMdcArgument(LoggingKeys.WORK_ID, work.getId())
-          .log("Queued document {} from changelog {} as work {}.");
-    } else {
-      log.atDebug("work.pdf-work-queue.pending-work-coalesced")
-          .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())
-          .addMdcArgument(LoggingKeys.SOURCE_KEY, sourceKey)
-          .addMdcArgument(LoggingKeys.CHANGELOG_KEY, inputEventKey)
-          .log("Merged changelog {} into pending work for document {}.");
+    Set<String> merged =
+        repository.coalescePendingAll(bucket.name(), bucket.prefix(), keys, inputEventKey, now);
+    List<PdfWork> created =
+        keys.stream()
+            .filter(key -> !merged.contains(key))
+            .map(key -> PdfWork.pending(bucket, key, inputEventKey, now))
+            .toList();
+    if (!created.isEmpty()) {
+      repository.saveAll(created);
     }
+    log.atInfo("work.pdf-work-queue.batch-enqueued")
+        .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())
+        .addMdcArgument(LoggingKeys.CHANGELOG_KEY, inputEventKey)
+        .addMdcArgument(LoggingKeys.NUMBER_OF_CREATED_WORK_ITEMS, created.size())
+        .addMdcArgument(LoggingKeys.NUMBER_OF_MERGED_WORK_ITEMS, merged.size())
+        .log("Batch from changelog {}: queued {} and merged {} documents.");
   }
 
   /**

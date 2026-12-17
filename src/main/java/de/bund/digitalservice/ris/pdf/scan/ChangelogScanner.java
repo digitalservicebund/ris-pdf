@@ -6,10 +6,11 @@ import de.bund.digitalservice.ris.pdf.changelog.ChangelogReader;
 import de.bund.digitalservice.ris.pdf.common.api.LoggingKeys;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.BucketRegistry;
+import de.bund.digitalservice.ris.pdf.document.DocumentationUnit;
 import de.bund.digitalservice.ris.pdf.document.DocumentationUnitResolver;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.Optional;
 import lombok.CustomLog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -65,22 +66,22 @@ public class ChangelogScanner {
         bucketState.advanceCheckpoint(bucket, snapshot.getLast());
         return;
       }
-      AtomicLong resolved = new AtomicLong();
-      content
-          .changed()
-          .forEach(path ->
-              resolver
-                  .resolve(bucket, path)
-                  .ifPresent(documentationUnit -> {
-                    queue.enqueue(documentationUnit, changelogKey);
-                    resolved.incrementAndGet();
-                  }));
+      List<String> resolved =
+          content.changed().stream()
+              .map(path -> resolver.resolve(bucket, path))
+              .flatMap(Optional::stream)
+              .map(DocumentationUnit::sourceXmlKey)
+              .toList();
+      for (int from = 0; from < resolved.size(); from += PdfWorkQueue.ENQUEUE_BATCH_SIZE) {
+        int to = Math.min(from + PdfWorkQueue.ENQUEUE_BATCH_SIZE, resolved.size());
+        queue.enqueueAll(bucket, resolved.subList(from, to), changelogKey);
+      }
       bucketState.advanceCheckpoint(bucket, changelogKey);
       log.atInfo("scan.changelog-scanner.changelog-processed")
           .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())
           .addMdcArgument(LoggingKeys.CHANGELOG_KEY, changelogKey)
           .addMdcArgument(LoggingKeys.NUMBER_OF_CHANGED_ENTRIES, content.changed().size())
-          .addMdcArgument(LoggingKeys.NUMBER_OF_RESOLVED_DOCUMENTATION_UNITS, resolved.get())
+          .addMdcArgument(LoggingKeys.NUMBER_OF_RESOLVED_DOCUMENTATION_UNITS, resolved.size())
           .log("Processed changelog {} with {} changed entries; resolved {} documents.");
     }
   }

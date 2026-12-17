@@ -3,6 +3,7 @@ package de.bund.digitalservice.ris.pdf.scan;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -16,7 +17,6 @@ import de.bund.digitalservice.ris.pdf.common.api.RisException;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.BucketRegistry;
 import de.bund.digitalservice.ris.pdf.config.DocumentType;
-import de.bund.digitalservice.ris.pdf.document.DocumentationUnit;
 import de.bund.digitalservice.ris.pdf.document.DocumentationUnitResolver;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
 import io.qameta.allure.Epic;
@@ -82,10 +82,31 @@ class ChangelogScannerTest {
       scanner.scan(bucket);
 
       var order = inOrder(queue, bucketState);
-      order.verify(queue).enqueue(new DocumentationUnit(bucket, "V1/A/A.xml"), C1);
+      order.verify(queue).enqueueAll(bucket, List.of("V1/A/A.xml"), C1);
       order.verify(bucketState).advanceCheckpoint(bucket, C1);
-      order.verify(queue).enqueue(new DocumentationUnit(bucket, "V1/B/B.xml"), C2);
+      order.verify(queue).enqueueAll(bucket, List.of("V1/B/B.xml"), C2);
       order.verify(bucketState).advanceCheckpoint(bucket, C2);
+    }
+
+    @Test
+    @Issue("RISDEV-13410")
+    void testScan_manyEntries_enqueuesInBatches() {
+      when(reader.snapshot(bucket, null)).thenReturn(List.of(C1));
+      int total = PdfWorkQueue.ENQUEUE_BATCH_SIZE + 1;
+      String[] paths = new String[total];
+      for (int i = 0; i < total; i++) {
+        paths[i] = "D" + i + "/D" + i + ".xml";
+      }
+      givenChangelogContent(C1, false, paths);
+
+      scanner.scan(bucket);
+
+      verify(queue)
+          .enqueueAll(
+              eq(bucket),
+              argThat(units -> units.size() == PdfWorkQueue.ENQUEUE_BATCH_SIZE),
+              eq(C1));
+      verify(queue).enqueueAll(eq(bucket), argThat(units -> units.size() == 1), eq(C1));
     }
 
     @Test
@@ -96,7 +117,7 @@ class ChangelogScannerTest {
 
       scanner.scan(bucket);
 
-      verify(queue, never()).enqueue(any(), anyString());
+      verify(queue, never()).enqueueAll(any(), any(), anyString());
       verify(bucketState).advanceCheckpoint(bucket, C1);
     }
 

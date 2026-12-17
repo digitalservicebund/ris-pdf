@@ -19,6 +19,8 @@ public class LoggingKeys {
   public static final String NUMBER_OF_RESOLVED_DOCUMENTATION_UNITS =
       "number-of-resolved-documentation-units";
   public static final String NUMBER_OF_DOCUMENTATION_UNITS = "number-of-documentation-units";
+  public static final String NUMBER_OF_CREATED_WORK_ITEMS = "number-of-created-work-items";
+  public static final String NUMBER_OF_MERGED_WORK_ITEMS = "number-of-merged-work-items";
   public static final String NUMBER_OF_PDFS = "number-of-pdfs";
   public static final String NUMBER_OF_WORKERS = "number-of-workers";
 }

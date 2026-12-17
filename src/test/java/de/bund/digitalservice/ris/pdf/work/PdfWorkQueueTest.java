@@ -2,27 +2,27 @@ package de.bund.digitalservice.ris.pdf.work;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.DocumentType;
-import de.bund.digitalservice.ris.pdf.document.DocumentationUnit;
 import de.bund.digitalservice.ris.pdf.util.TestFixtures;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Issue;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -37,7 +37,6 @@ class PdfWorkQueueTest {
   @Mock private TransactionTemplate transactionTemplate;
 
   private final Bucket bucket = new Bucket(DocumentType.CASELAW, "bucket", "V1/");
-  private final DocumentationUnit documentationUnit = new DocumentationUnit(bucket, "V1/A/A.xml");
   private PdfWorkQueue queue;
 
   @BeforeEach
@@ -53,48 +52,37 @@ class PdfWorkQueueTest {
   }
 
   @Nested
-  class Enqueue {
+  class EnqueueAll {
 
     @Test
     @Issue("RISDEV-13410")
-    void testEnqueue_noPendingJob_createsPendingJob() {
-      when(repository.coalescePending(
-              "bucket", "V1/", "V1/A/A.xml", "V1/changelogs/c1.json", NOW, PdfWorkStatus.PENDING))
-          .thenReturn(0);
+    void testEnqueueAll_noPendingJob_createsPendingJob() {
+      when(repository.coalescePendingAll(
+              "bucket", "V1/", Set.of("V1/A/A.xml"), "V1/changelogs/c1.json", NOW))
+          .thenReturn(Set.of());
 
-      queue.enqueue(documentationUnit, "V1/changelogs/c1.json");
+      queue.enqueueAll(bucket, List.of("V1/A/A.xml"), "V1/changelogs/c1.json");
 
-      var captor = ArgumentCaptor.forClass(PdfWork.class);
-      verify(repository).save(captor.capture());
-      assertThat(captor.getValue().getStatus()).isEqualTo(PdfWorkStatus.PENDING);
-      assertThat(captor.getValue().getSourceXmlKey()).isEqualTo("V1/A/A.xml");
-      assertThat(captor.getValue().getLastInputEventKey()).isEqualTo("V1/changelogs/c1.json");
+      verify(repository)
+          .saveAll(
+              argThat(works -> {
+                var work = works.iterator().next();
+                assertThat(work.getStatus()).isEqualTo(PdfWorkStatus.PENDING);
+                assertThat(work.getSourceXmlKey()).isEqualTo("V1/A/A.xml");
+                assertThat(work.getLastInputEventKey()).isEqualTo("V1/changelogs/c1.json");
+                return true;
+              }));
     }
 
     @Test
     @Issue("RISDEV-13410")
-    void testEnqueue_pendingJob_mergesWithoutNewJob() {
-      when(repository.coalescePending(
-              anyString(), anyString(), anyString(), anyString(), any(), any()))
-          .thenReturn(1);
+    void testEnqueueAll_pendingJob_mergesWithoutNewJob() {
+      when(repository.coalescePendingAll(any(), any(), any(), any(), any()))
+          .thenReturn(Set.of("V1/A/A.xml"));
 
-      queue.enqueue(documentationUnit, "V1/changelogs/c2.json");
+      queue.enqueueAll(bucket, List.of("V1/A/A.xml"), "V1/changelogs/c2.json");
 
-      verify(repository, never()).save(any());
-    }
-
-    @Test
-    @Issue("RISDEV-13410")
-    void testEnqueue_changelogAlreadyTakenOver_ignored() {
-      when(repository.existsByBucketNameAndPrefixAndSourceXmlKeyAndLastInputEventKey(
-              "bucket", "V1/", "V1/A/A.xml", "V1/changelogs/c1.json"))
-          .thenReturn(true);
-
-      queue.enqueue(documentationUnit, "V1/changelogs/c1.json");
-
-      verify(repository, never()).save(any());
-      verify(repository, never())
-          .coalescePending(anyString(), anyString(), anyString(), anyString(), any(), any());
+      verify(repository, never()).saveAll(any());
     }
   }
 

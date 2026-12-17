@@ -5,6 +5,8 @@ import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.document.DocumentationUnitResolver;
 import de.bund.digitalservice.ris.pdf.storage.PublicationStorageFactory;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
@@ -33,14 +35,22 @@ public class FullBucketScanner {
    */
   public void scanAll(Bucket bucket, String triggeringChangelogKey) {
     var found = new AtomicLong();
+    var batch = new ArrayList<String>(PdfWorkQueue.ENQUEUE_BATCH_SIZE);
     try (Stream<String> keys = storageFactory.forBucket(bucket).listKeys(bucket.prefix())) {
       keys.map(bucket::relativePath)
           .map(path -> resolver.resolve(bucket, path))
           .flatMap(Optional::stream)
           .forEach(documentationUnit -> {
-            queue.enqueue(documentationUnit, triggeringChangelogKey);
+            batch.add(documentationUnit.sourceXmlKey());
             found.incrementAndGet();
+            if (batch.size() >= PdfWorkQueue.ENQUEUE_BATCH_SIZE) {
+              queue.enqueueAll(bucket, List.copyOf(batch), triggeringChangelogKey);
+              batch.clear();
+            }
           });
+    }
+    if (!batch.isEmpty()) {
+      queue.enqueueAll(bucket, batch, triggeringChangelogKey);
     }
     log.atInfo("scan.full-bucket-scanner.completed")
         .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())

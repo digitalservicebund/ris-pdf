@@ -1,11 +1,12 @@
 package de.bund.digitalservice.ris.pdf.work;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -21,16 +22,33 @@ public interface PdfWorkRepository extends JpaRepository<PdfWork, UUID> {
   long countByStatus(PdfWorkStatus status);
 
   /**
-   * Whether a job of the source file was already triggered or merged by this changelog.
+   * Merges a new trigger into the pending jobs of several source files in a single atomic
+   * statement, so that a worker claiming a job concurrently is never merged into.
    *
    * @param bucketName bucket name
    * @param prefix key prefix
-   * @param sourceXmlKey documentation unit XML key
-   * @param lastInputEventKey changelog key
-   * @return true if such a job exists
+   * @param sourceXmlKeys documentation unit XML keys
+   * @param inputEventKey changelog that requested the PDFs
+   * @param now time of the update
+   * @return the source keys that had a pending job and were merged
    */
-  boolean existsByBucketNameAndPrefixAndSourceXmlKeyAndLastInputEventKey(
-      String bucketName, String prefix, String sourceXmlKey, String lastInputEventKey);
+  @Query(
+      nativeQuery = true,
+      value =
+          """
+          UPDATE pdf_document_work
+          SET last_input_event_key = :inputEventKey, attempt_count = 0, next_attempt_at = :now,
+              last_error = NULL, updated_at = :now
+          WHERE bucket_name = :bucketName AND prefix = :prefix
+            AND source_xml_key IN (:sourceXmlKeys) AND status = 'PENDING'
+          RETURNING source_xml_key
+          """)
+  Set<String> coalescePendingAll(
+      @Param("bucketName") String bucketName,
+      @Param("prefix") String prefix,
+      @Param("sourceXmlKeys") Collection<String> sourceXmlKeys,
+      @Param("inputEventKey") String inputEventKey,
+      @Param("now") Instant now);
 
   /**
    * Whether the source file has a pending job.
@@ -43,35 +61,6 @@ public interface PdfWorkRepository extends JpaRepository<PdfWork, UUID> {
    */
   boolean existsByBucketNameAndPrefixAndSourceXmlKeyAndStatus(
       String bucketName, String prefix, String sourceXmlKey, PdfWorkStatus status);
-
-  /**
-   * Merges a new trigger into the pending job of the source file in a single atomic statement, so
-   * that a worker claiming the job concurrently is never merged into.
-   *
-   * @param bucketName bucket name
-   * @param prefix key prefix
-   * @param sourceXmlKey documentation unit XML key
-   * @param inputEventKey changelog that requested the PDF
-   * @param now time of the update
-   * @param pending the {@code PENDING} status
-   * @return number of merged jobs, 0 if no pending job exists
-   */
-  @Modifying
-  @Query(
-      """
-      update PdfWork w
-      set w.lastInputEventKey = :inputEventKey, w.attemptCount = 0, w.nextAttemptAt = :now,
-          w.lastError = null, w.updatedAt = :now
-      where w.bucketName = :bucketName and w.prefix = :prefix
-        and w.sourceXmlKey = :sourceXmlKey and w.status = :pending
-      """)
-  int coalescePending(
-      @Param("bucketName") String bucketName,
-      @Param("prefix") String prefix,
-      @Param("sourceXmlKey") String sourceXmlKey,
-      @Param("inputEventKey") String inputEventKey,
-      @Param("now") Instant now,
-      @Param("pending") PdfWorkStatus pending);
 
   /**
    * Locks an expired processing job that has exhausted its attempts.
