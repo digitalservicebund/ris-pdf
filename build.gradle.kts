@@ -47,7 +47,6 @@ dependencies {
     implementation(libs.spring.boot.starter.web)
     implementation(libs.spring.boot.starter.restclient)
     implementation(libs.spring.boot.starter.actuator)
-    runtimeOnly(libs.micrometer.registry.prometheus)
     implementation(libs.spring.boot.starter.validation)
     implementation(libs.spring.boot.starter.data.jpa)
     implementation(libs.spring.boot.starter.flyway)
@@ -71,6 +70,7 @@ dependencies {
     implementation(libs.boundycastle)
 
     runtimeOnly(libs.postgresql)
+    runtimeOnly(libs.micrometer.registry.prometheus)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.spring.boot.testcontainers)
