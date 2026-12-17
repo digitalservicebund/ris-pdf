@@ -3,6 +3,8 @@ package de.bund.digitalservice.ris.pdf.render;
 import de.bund.digitalservice.ris.pdf.common.api.LoggingKeys;
 import de.bund.digitalservice.ris.pdf.common.api.RisException;
 import de.bund.digitalservice.ris.pdf.config.PdfProperties;
+import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics;
+import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics.WorkerState;
 import java.nio.charset.StandardCharsets;
 import lombok.CustomLog;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +20,7 @@ public class WeasyPrintClient {
 
   private final RestClient restClient;
   private final WeasyPrintRateLimiter rateLimiter;
+  private final PdfMonitoringMetrics metrics;
 
   /**
    * Creates the client.
@@ -25,10 +28,14 @@ public class WeasyPrintClient {
    * @param builder Spring Boot-configured RestClient builder
    * @param properties service configuration
    * @param rateLimiter limiter applied to every request
+   * @param metrics worker activity metrics
    */
   @Autowired
   public WeasyPrintClient(
-      RestClient.Builder builder, PdfProperties properties, WeasyPrintRateLimiter rateLimiter) {
+      RestClient.Builder builder,
+      PdfProperties properties,
+      WeasyPrintRateLimiter rateLimiter,
+      PdfMonitoringMetrics metrics) {
     var config = properties.weasyPrint();
     this.restClient =
         builder
@@ -36,6 +43,7 @@ public class WeasyPrintClient {
             .defaultHeaders(headers -> headers.setBasicAuth(config.username(), config.password()))
             .build();
     this.rateLimiter = rateLimiter;
+    this.metrics = metrics;
   }
 
   /**
@@ -46,31 +54,37 @@ public class WeasyPrintClient {
    * @throws RisException if the service fails or returns no content
    */
   public byte[] toPdfA2a(String html) {
-    double waited = rateLimiter.acquire();
-    log.atDebug("render.weasy-print-client.request-started")
-        .addMdcArgument(LoggingKeys.WAIT_TIME_SECONDS, waited)
-        .log("Sending request to WeasyPrint after waiting {}s.");
-    byte[] pdf;
+    metrics.setWorkerState(WorkerState.WAITING_FOR_API_RATE_LIMIT);
     try {
-      pdf =
-          restClient
-              .post()
-              .uri(uri ->
-                  uri.path("/convert/html")
-                      .queryParam("pdf_variant", "pdf/a-2a")
-                      .queryParam("custom_metadata", true)
-                      .build())
-              .contentType(new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8))
-              .accept(MediaType.APPLICATION_PDF)
-              .body(html)
-              .retrieve()
-              .body(byte[].class);
-    } catch (RestClientException e) {
-      throw new RisException("WeasyPrint request failed", e);
+      double waited = rateLimiter.acquire();
+      log.atDebug("render.weasy-print-client.request-started")
+          .addMdcArgument(LoggingKeys.WAIT_TIME_SECONDS, waited)
+          .log("Sending request to WeasyPrint after waiting {}s.");
+      metrics.setWorkerState(WorkerState.WAITING_FOR_API_RESPONSE);
+      byte[] pdf;
+      try {
+        pdf =
+            restClient
+                .post()
+                .uri(uri ->
+                    uri.path("/convert/html")
+                        .queryParam("pdf_variant", "pdf/a-2a")
+                        .queryParam("custom_metadata", true)
+                        .build())
+                .contentType(new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8))
+                .accept(MediaType.APPLICATION_PDF)
+                .body(html)
+                .retrieve()
+                .body(byte[].class);
+      } catch (RestClientException e) {
+        throw new RisException("WeasyPrint request failed", e);
+      }
+      if (pdf == null || pdf.length == 0) {
+        throw new RisException("WeasyPrint returned an empty PDF");
+      }
+      return pdf;
+    } finally {
+      metrics.setWorkerState(WorkerState.PROCESSING);
     }
-    if (pdf == null || pdf.length == 0) {
-      throw new RisException("WeasyPrint returned an empty PDF");
-    }
-    return pdf;
   }
 }

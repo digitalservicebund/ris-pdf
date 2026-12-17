@@ -2,6 +2,8 @@ package de.bund.digitalservice.ris.pdf.worker;
 
 import de.bund.digitalservice.ris.pdf.common.api.LoggingKeys;
 import de.bund.digitalservice.ris.pdf.config.PdfProperties;
+import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics;
+import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics.WorkerState;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
 import java.time.Duration;
 import java.util.concurrent.ExecutorService;
@@ -26,6 +28,7 @@ public class PdfWorkerPool implements SmartLifecycle {
 
   private final PdfWorkQueue queue;
   private final PdfJobProcessor processor;
+  private final PdfMonitoringMetrics metrics;
   private final int workerCount;
   private volatile boolean running;
   private ExecutorService executor;
@@ -36,11 +39,17 @@ public class PdfWorkerPool implements SmartLifecycle {
    * @param queue job queue
    * @param processor processes a single job
    * @param properties service configuration
+   * @param metrics worker activity metrics
    */
-  public PdfWorkerPool(PdfWorkQueue queue, PdfJobProcessor processor, PdfProperties properties) {
+  public PdfWorkerPool(
+      PdfWorkQueue queue,
+      PdfJobProcessor processor,
+      PdfProperties properties,
+      PdfMonitoringMetrics metrics) {
     this.queue = queue;
     this.processor = processor;
     this.workerCount = properties.workerCount();
+    this.metrics = metrics;
   }
 
   /**
@@ -49,11 +58,17 @@ public class PdfWorkerPool implements SmartLifecycle {
    * @return true if a job was processed, false if none was due
    */
   public boolean processNext() {
+    metrics.setWorkerState(WorkerState.WAITING_FOR_WORK);
     var claimed = queue.claimNext();
     if (claimed.isEmpty()) {
       return false;
     }
-    processor.process(claimed.get());
+    metrics.setWorkerState(WorkerState.PROCESSING);
+    try {
+      processor.process(claimed.get());
+    } finally {
+      metrics.setWorkerState(WorkerState.WAITING_FOR_WORK);
+    }
     return true;
   }
 
@@ -97,20 +112,25 @@ public class PdfWorkerPool implements SmartLifecycle {
   }
 
   private void workLoop() {
-    while (running) {
-      try {
-        if (!processNext()) {
-          Thread.sleep(IDLE_WAIT);
+    metrics.workerStarted();
+    try {
+      while (running) {
+        try {
+          if (!processNext()) {
+            Thread.sleep(IDLE_WAIT);
+          }
+        } catch (InterruptedException _) {
+          Thread.currentThread().interrupt();
+          return;
+        } catch (RuntimeException e) {
+          log.atError("worker.pdf-worker-pool.loop-failed")
+              .setCauseArgument(e)
+              .log("Worker iteration failed: {}");
+          sleepQuietly();
         }
-      } catch (InterruptedException _) {
-        Thread.currentThread().interrupt();
-        return;
-      } catch (RuntimeException e) {
-        log.atError("worker.pdf-worker-pool.loop-failed")
-            .setCauseArgument(e)
-            .log("Worker iteration failed: {}");
-        sleepQuietly();
       }
+    } finally {
+      metrics.workerStopped();
     }
   }
 

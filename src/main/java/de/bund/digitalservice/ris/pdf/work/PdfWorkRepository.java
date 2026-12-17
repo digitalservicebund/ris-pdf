@@ -13,6 +13,14 @@ import org.springframework.data.repository.query.Param;
 public interface PdfWorkRepository extends JpaRepository<PdfWork, UUID> {
 
   /**
+   * Counts work items in a status.
+   *
+   * @param status status to count
+   * @return number of work items
+   */
+  long countByStatus(PdfWorkStatus status);
+
+  /**
    * Whether a job of the source file was already triggered or merged by this changelog.
    *
    * @param bucketName bucket name
