@@ -9,6 +9,7 @@ import de.bund.digitalservice.ris.pdf.work.PdfWorkRepository;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkStatus;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.qameta.allure.Epic;
+import io.qameta.allure.Issue;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +26,7 @@ class PdfMonitoringMetricsTest {
   }
 
   @Test
+  @Issue("RISDEV-13410")
   void setWorkerState_updatesCurrentActivityAndRemovesItWhenWorkerStops() {
     metrics.workerStarted();
     metrics.setWorkerState(WorkerState.WAITING_FOR_API_RESPONSE);
@@ -43,6 +45,7 @@ class PdfMonitoringMetricsTest {
   }
 
   @Test
+  @Issue("RISDEV-13410")
   void queueGauge_reportsCurrentCountForStatus() {
     when(repository.countByStatus(PdfWorkStatus.PENDING)).thenReturn(42L);
 

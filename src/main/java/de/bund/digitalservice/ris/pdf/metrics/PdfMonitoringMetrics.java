@@ -44,7 +44,11 @@ public class PdfMonitoringMetrics {
     }
   }
 
-  /** Sets the activity currently performed by the calling worker thread. */
+  /**
+   * Sets the activity currently performed by the calling worker thread.
+   *
+   * @param state current worker activity
+   */
   public synchronized void setWorkerState(WorkerState state) {
     Thread worker = Thread.currentThread();
     WorkerState previous = workerStates.get(worker);
