@@ -99,7 +99,6 @@ public interface PdfWorkRepository extends JpaRepository<PdfWork, UUID> {
                             WHERE o.bucket_name = w.bucket_name AND o.prefix = w.prefix
                               AND o.source_xml_key = w.source_xml_key
                               AND o.status = 'PROCESSING')
-          ORDER BY w.next_attempt_at
           LIMIT 1
           FOR UPDATE SKIP LOCKED
           """)
