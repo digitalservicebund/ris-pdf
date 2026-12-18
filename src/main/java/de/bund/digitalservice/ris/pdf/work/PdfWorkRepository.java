@@ -162,27 +162,4 @@ public interface PdfWorkRepository extends JpaRepository<PdfWork, UUID> {
       @Param("bucketName") String bucketName,
       @Param("prefix") String prefix,
       @Param("sourceXmlKey") String sourceXmlKey);
-
-  /**
-   * Whether jobs are due or running; pending retries in the future do not count.
-   *
-   * @param bucketName bucket name
-   * @param prefix key prefix
-   * @param now reference time
-   * @param pending the {@code PENDING} status
-   * @param processing the {@code PROCESSING} status
-   * @return true if a due pending or any processing job exists
-   */
-  @Query(
-      """
-      select count(w) > 0 from PdfWork w
-      where w.bucketName = :bucketName and w.prefix = :prefix
-        and (w.status = :processing or (w.status = :pending and w.nextAttemptAt <= :now))
-      """)
-  boolean hasOpenWork(
-      @Param("bucketName") String bucketName,
-      @Param("prefix") String prefix,
-      @Param("now") Instant now,
-      @Param("pending") PdfWorkStatus pending,
-      @Param("processing") PdfWorkStatus processing);
 }

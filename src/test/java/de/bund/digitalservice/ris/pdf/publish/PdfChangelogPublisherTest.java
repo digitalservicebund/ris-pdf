@@ -103,31 +103,6 @@ class PdfChangelogPublisherTest {
   }
 
   @Nested
-  class FlushIfIdle {
-
-    @Test
-    @Issue("RISDEV-13410")
-    void testFlushIfIdle_openWork_nothingIsPublished() {
-      when(queue.hasOpenWork(bucket)).thenReturn(true);
-
-      publisher.flushIfIdle(bucket);
-
-      verify(queue, never()).findUploaded(any());
-    }
-
-    @Test
-    @Issue("RISDEV-13410")
-    void testFlushIfIdle_noOpenWork_publishes() {
-      when(queue.hasOpenWork(bucket)).thenReturn(false);
-      when(queue.findUploaded(bucket)).thenReturn(List.of());
-
-      publisher.flushIfIdle(bucket);
-
-      verify(queue).findUploaded(bucket);
-    }
-  }
-
-  @Nested
   class FlushAll {
 
     @Test

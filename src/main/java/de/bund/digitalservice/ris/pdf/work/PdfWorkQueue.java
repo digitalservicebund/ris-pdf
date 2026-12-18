@@ -242,22 +242,6 @@ public class PdfWorkQueue {
   }
 
   /**
-   * Whether the bucket still has due or running jobs. Pending retries in the future do not count.
-   *
-   * @param bucket bucket to look up
-   * @return true if work is due or running
-   */
-  @Transactional(readOnly = true)
-  public boolean hasOpenWork(Bucket bucket) {
-    return repository.hasOpenWork(
-        bucket.name(),
-        bucket.prefix(),
-        clock.instant(),
-        PdfWorkStatus.PENDING,
-        PdfWorkStatus.PROCESSING);
-  }
-
-  /**
    * Completes jobs whose PDF paths were published in a PDF changelog.
    *
    * @param ids job ids

@@ -2,7 +2,6 @@ package de.bund.digitalservice.ris.pdf.worker;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -14,7 +13,6 @@ import de.bund.digitalservice.ris.pdf.config.BucketConfig;
 import de.bund.digitalservice.ris.pdf.config.BucketRegistry;
 import de.bund.digitalservice.ris.pdf.config.DocumentType;
 import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics;
-import de.bund.digitalservice.ris.pdf.publish.PdfChangelogPublisher;
 import de.bund.digitalservice.ris.pdf.render.HtmlFingerprintService;
 import de.bund.digitalservice.ris.pdf.render.HtmlRenderer;
 import de.bund.digitalservice.ris.pdf.render.HtmlRendererRegistry;
@@ -37,7 +35,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
-import software.amazon.awssdk.core.exception.SdkClientException;
 
 @Epic("RISDEV-9854")
 @ExtendWith(MockitoExtension.class)
@@ -54,7 +51,6 @@ class PdfJobProcessorTest {
   @Mock private PdfMonitoringMetrics metrics;
   @Mock private WeasyPrintClient weasyPrintClient;
   @Mock private PdfWorkQueue queue;
-  @Mock private PdfChangelogPublisher publisher;
 
   private final Bucket bucket = new Bucket(DocumentType.CASELAW, "bucket", "V1/");
   private PdfWork work;
@@ -72,8 +68,7 @@ class PdfJobProcessorTest {
             fingerprintService,
             metrics,
             weasyPrintClient,
-            queue,
-            publisher);
+            queue);
     when(registry.get("bucket", "V1/")).thenReturn(bucket);
     when(storageFactory.forBucket(bucket)).thenReturn(storage);
   }
@@ -113,10 +108,9 @@ class PdfJobProcessorTest {
 
       processor.process(work);
 
-      var order = inOrder(storage, queue, publisher);
+      var order = inOrder(storage, queue);
       order.verify(storage).putPdf("V1/A/A.pdf", PDF);
       order.verify(queue).markUploaded(work.getId(), "hash");
-      order.verify(publisher).flushIfIdle(bucket);
     }
 
     @Test
@@ -189,22 +183,6 @@ class PdfJobProcessorTest {
 
       verify(queue).markFailed(any(UUID.class), any(RisException.class));
       verify(storage, never()).putPdf(anyString(), any());
-      verify(publisher).flushIfIdle(bucket);
-    }
-
-    @Test
-    @Issue("RISDEV-13410")
-    void testProcess_publisherFailure_noExceptionIsThrown() {
-      givenRenderingWorks();
-      when(storage.exists("V1/A/A.xml")).thenReturn(true);
-      when(storage.exists("V1/A/A.pdf")).thenReturn(false);
-      doThrow(SdkClientException.create("S3 connection failed"))
-          .when(publisher)
-          .flushIfIdle(bucket);
-
-      processor.process(work);
-
-      verify(queue).markUploaded(work.getId(), "hash");
     }
   }
 }

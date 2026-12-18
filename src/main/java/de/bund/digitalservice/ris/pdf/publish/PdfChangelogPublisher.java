@@ -88,15 +88,4 @@ public class PdfChangelogPublisher {
         .addMdcArgument(LoggingKeys.NUMBER_OF_PDFS, changelog.changed().size())
         .log("Published PDF changelog with {} PDFs.");
   }
-
-  /**
-   * Publishes immediately if the bucket has no due or running jobs left.
-   *
-   * @param bucket bucket to publish
-   */
-  public void flushIfIdle(Bucket bucket) {
-    if (!queue.hasOpenWork(bucket)) {
-      flush(bucket);
-    }
-  }
 }

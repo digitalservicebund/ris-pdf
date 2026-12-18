@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import de.bund.digitalservice.ris.pdf.base.BaseIntegrationTest;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.DocumentType;
+import de.bund.digitalservice.ris.pdf.publish.PdfChangelogPublisher;
 import de.bund.digitalservice.ris.pdf.scan.ChangelogScanner;
 import de.bund.digitalservice.ris.pdf.work.PdfWork;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
@@ -37,6 +38,7 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
   @Autowired private ChangelogScanner scanner;
   @Autowired private PdfWorkQueue queue;
   @Autowired private PdfJobProcessor processor;
+  @Autowired private PdfChangelogPublisher publisher;
 
   private final Bucket bucket = new Bucket(DocumentType.CASELAW, BUCKET, "V1/");
 
@@ -82,6 +84,7 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
 
     scanner.scan(bucket);
     runWorkers();
+    publisher.flush(bucket);
 
     assertThat(WEASYPRINT_REQUESTS).hasSize(1);
     assertThat(WEASYPRINT_REQUESTS.getFirst())
@@ -114,6 +117,7 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
         "{\"changed\":[\"KORE000000001/KORE000000001.xml\"]}");
     scanner.scan(bucket);
     runWorkers();
+    publisher.flush(bucket);
 
     putObject(
         "V1/changelogs/2026-10-20T05:00:00Z.json",
@@ -149,6 +153,7 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
         "{\"changed\":[\"KORE000000001/KORE000000001.xml\"]}");
     scanner.scan(bucket);
     runWorkers();
+    publisher.flush(bucket);
 
     putObject(XML_KEY, changedXml);
     putObject(
@@ -156,6 +161,7 @@ class EndToEndIntegrationTest extends BaseIntegrationTest {
         "{\"changed\":[\"KORE000000001/KORE000000001.xml\"]}");
     scanner.scan(bucket);
     runWorkers();
+    publisher.flush(bucket);
 
     assertThat(WEASYPRINT_REQUESTS).hasSize(2);
     assertThat(WEASYPRINT_REQUESTS.getLast()).contains("Geaenderter Text der Entscheidung.");

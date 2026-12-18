@@ -6,7 +6,6 @@ import de.bund.digitalservice.ris.pdf.config.BucketConfig;
 import de.bund.digitalservice.ris.pdf.config.BucketRegistry;
 import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics;
 import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics.WorkerState;
-import de.bund.digitalservice.ris.pdf.publish.PdfChangelogPublisher;
 import de.bund.digitalservice.ris.pdf.render.HtmlFingerprintService;
 import de.bund.digitalservice.ris.pdf.render.HtmlRendererRegistry;
 import de.bund.digitalservice.ris.pdf.render.WeasyPrintClient;
@@ -34,7 +33,6 @@ public class PdfJobProcessor {
   private final PdfMonitoringMetrics metrics;
   private final WeasyPrintClient weasyPrintClient;
   private final PdfWorkQueue queue;
-  private final PdfChangelogPublisher publisher;
 
   /**
    * Renders and uploads the PDF. Failures are recorded in the queue and never thrown. The source
@@ -96,7 +94,6 @@ public class PdfJobProcessor {
           .log("PDF creation failed in attempt {}: {}");
       queue.markFailed(work.getId(), e);
     }
-    flushIfIdle(bucket);
   }
 
   private boolean shouldRenderPdf(
@@ -119,22 +116,5 @@ public class PdfJobProcessor {
         .addMdcArgument(LoggingKeys.WORK_ID, work.getId())
         .log("Skipped PDF creation because the existing PDF matches the rendered content.");
     return false;
-  }
-
-  private void flushIfIdle(Bucket bucket) {
-    if (bucket == null) {
-      return;
-    }
-    metrics.setWorkerState(WorkerState.PUBLISHING_CHANGELOG);
-    try {
-      publisher.flushIfIdle(bucket);
-    } catch (RuntimeException e) {
-      log.atError("worker.pdf-job-processor.flush-failed")
-          .addKeyValue(LoggingKeys.BUCKET_NAME, bucket.name())
-          .setCauseArgument(e)
-          .log("Publishing the PDF changelog failed, retrying with the next scheduled flush: {}");
-    } finally {
-      metrics.setWorkerState(WorkerState.PROCESSING);
-    }
   }
 }

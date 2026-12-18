@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import de.bund.digitalservice.ris.pdf.base.BaseIntegrationTest;
 import de.bund.digitalservice.ris.pdf.config.Bucket;
 import de.bund.digitalservice.ris.pdf.config.DocumentType;
+import de.bund.digitalservice.ris.pdf.publish.PdfChangelogPublisher;
 import de.bund.digitalservice.ris.pdf.render.HtmlRenderer;
 import de.bund.digitalservice.ris.pdf.render.HtmlRendererRegistry;
 import de.bund.digitalservice.ris.pdf.render.WeasyPrintClient;
@@ -40,6 +41,7 @@ class PdfPipelineIntegrationTest extends BaseIntegrationTest {
   @Autowired private ChangelogScanner scanner;
   @Autowired private PdfWorkQueue queue;
   @Autowired private PdfJobProcessor processor;
+  @Autowired private PdfChangelogPublisher publisher;
 
   private final Bucket bucket = new Bucket(DocumentType.CASELAW, BUCKET, "V1/");
 
@@ -80,6 +82,7 @@ class PdfPipelineIntegrationTest extends BaseIntegrationTest {
 
     scanner.scan(bucket);
     processAllDue();
+    publisher.flush(bucket);
 
     assertThat(keysWithSuffix(".pdf")).containsExactly("V1/A/A.pdf", "V1/B/B.pdf");
     assertThat(keysWithSuffix("-pdf.json")).hasSize(1);
@@ -118,6 +121,7 @@ class PdfPipelineIntegrationTest extends BaseIntegrationTest {
 
     scanner.scan(bucket);
     processAllDue();
+    publisher.flush(bucket);
 
     assertThat(keysWithSuffix(".pdf")).containsExactly("V1/A/A.pdf");
     assertThat(keysWithSuffix("-pdf.json")).hasSize(1);

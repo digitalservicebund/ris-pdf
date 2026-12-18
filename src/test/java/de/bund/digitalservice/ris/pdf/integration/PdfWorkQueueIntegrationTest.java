@@ -101,7 +101,7 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @Issue("RISDEV-13410")
-  void testMarkFailed_retryLeft_jobWaitsForBackoffAndIsNotOpenWork() {
+  void testMarkFailed_retryLeft_jobWaitsForBackoff() {
     queue.enqueueAll(bucket, List.of(SOURCE), "c1");
     UUID id = queue.claimNext().orElseThrow().getId();
 
@@ -109,7 +109,6 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
 
     assertThat(count(PdfWorkStatus.PENDING)).isEqualTo(1);
     assertThat(queue.claimNext()).isEmpty();
-    assertThat(queue.hasOpenWork(bucket)).isFalse();
   }
 
   @Test
@@ -180,6 +179,5 @@ class PdfWorkQueueIntegrationTest extends BaseIntegrationTest {
     assertThat(count(PdfWorkStatus.SKIPPED_UNCHANGED)).isEqualTo(1);
     assertThat(queue.latestHtmlFingerprint(bucket, SOURCE)).contains("fingerprint");
     assertThat(queue.findUploaded(bucket)).isEmpty();
-    assertThat(queue.hasOpenWork(bucket)).isFalse();
   }
 }
