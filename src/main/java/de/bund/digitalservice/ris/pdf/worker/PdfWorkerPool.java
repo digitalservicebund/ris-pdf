@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
     matchIfMissing = true)
 public class PdfWorkerPool implements SmartLifecycle {
 
-  private static final Duration IDLE_WAIT = Duration.ofSeconds(2);
+  private static final Duration IDLE_WAIT = Duration.ofSeconds(30);
   private static final Duration SHUTDOWN_WAIT = Duration.ofSeconds(30);
 
   private final PdfWorkQueue queue;
