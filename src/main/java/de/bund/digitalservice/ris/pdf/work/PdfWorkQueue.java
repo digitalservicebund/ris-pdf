@@ -108,6 +108,9 @@ public class PdfWorkQueue {
   }
 
   private Optional<PdfWork> claimDue() {
+    // Running the lockNextDuePending query without materialization allows it to finish a lot
+    // (>100x) faster
+    repository.disableMaterializationForCurrentTransaction();
     Instant now = clock.instant();
     Optional<PdfWork> duePending = repository.lockNextDuePending(now);
     if (duePending.isPresent()) {

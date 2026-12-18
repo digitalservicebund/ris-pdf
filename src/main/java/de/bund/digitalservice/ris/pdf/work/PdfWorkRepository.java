@@ -7,11 +7,17 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 /** Persistence of {@link PdfWork}. */
 public interface PdfWorkRepository extends JpaRepository<PdfWork, UUID> {
+
+  /** Disables materialization in the current transaction. */
+  @Modifying
+  @Query(value = "SET LOCAL enable_material = off", nativeQuery = true)
+  void disableMaterializationForCurrentTransaction();
 
   /**
    * Counts work items in a status.
