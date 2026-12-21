@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.time.Duration;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
@@ -58,8 +59,8 @@ public record PdfProperties(
    */
   public record WeasyPrint(
       @NotBlank String url,
-      @NotBlank String username,
-      @NotBlank String password,
+      @Nullable String username,
+      @Nullable String password,
       @DefaultValue("5") @Positive int rateLimitPerSecond,
       @DefaultValue("300s") Duration warmup) {
 

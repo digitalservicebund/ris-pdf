@@ -40,7 +40,12 @@ public class WeasyPrintClient {
     this.restClient =
         builder
             .baseUrl(config.url())
-            .defaultHeaders(headers -> headers.setBasicAuth(config.username(), config.password()))
+            .defaultHeaders(headers -> {
+              if (config.username() != null && config.password() != null) {
+                headers.setBasicAuth(config.username(), config.password());
+                log.atInfo("render.weasy-print-client.basic-auth").log("Basic auth configured.");
+              }
+            })
             .build();
     this.rateLimiter = rateLimiter;
     this.metrics = metrics;
