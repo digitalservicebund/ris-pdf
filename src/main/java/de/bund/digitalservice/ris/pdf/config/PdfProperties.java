@@ -69,9 +69,9 @@ public record PdfProperties(
       return "WeasyPrint[url="
           + url
           + ", usernameConfigured="
-          + !username.isBlank()
+          + !(username != null && username.isBlank())
           + ", passwordConfigured="
-          + !password.isBlank()
+          + !(password != null && password.isBlank())
           + ", rateLimitPerSecond="
           + rateLimitPerSecond
           + ", warmup="
