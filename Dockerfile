@@ -20,7 +20,7 @@ RUN --mount=type=secret,id=GITHUB_ACTOR \
     GITHUB_TOKEN=$(cat /run/secrets/GITHUB_TOKEN) \
     ./gradlew assemble --no-daemon
 
-FROM cgr.dev/chainguard/jre@sha256:b5045fbe9d19d5b461f99445b45c83d752e186306a947751aeb0c2f887edfacb
+FROM cgr.dev/chainguard/jre@sha256:93219c2e0c2e3b997ba15983e10ef447ee949a2fc2d044cfe99cfee1efd582be
 
 USER 65532
 
