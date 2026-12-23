@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import lombok.CustomLog;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -136,8 +137,29 @@ public class PdfWorkerPool implements SmartLifecycle {
           sleepQuietly();
         }
       }
+    } catch (OutOfMemoryError e) {
+      log.atError("worker.pdf-worker-pool.out-of-memory")
+          .addMdcArgument(LoggingKeys.NUMBER_OF_WORKERS, workerCount)
+          .setCause(e)
+          .log("PDF worker ran out of memory; restarting worker.");
+      restartWorker();
+      return;
     } finally {
       metrics.workerStopped();
+    }
+  }
+
+  private void restartWorker() {
+    ExecutorService currentExecutor = executor;
+    if (!running || currentExecutor == null || currentExecutor.isShutdown()) {
+      return;
+    }
+    try {
+      currentExecutor.execute(this::workLoop);
+    } catch (RejectedExecutionException e) {
+      if (!currentExecutor.isShutdown()) {
+        throw e;
+      }
     }
   }
 

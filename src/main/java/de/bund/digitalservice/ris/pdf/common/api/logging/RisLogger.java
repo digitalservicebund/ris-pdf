@@ -144,7 +144,7 @@ public class RisLogger {
      * @param exception cause to attach to the log entry
      * @return this builder for further configuration
      */
-    public EventBuilder setCause(Exception exception) {
+    public EventBuilder setCause(Throwable exception) {
       this.builder = this.builder.setCause(exception);
       return this;
     }

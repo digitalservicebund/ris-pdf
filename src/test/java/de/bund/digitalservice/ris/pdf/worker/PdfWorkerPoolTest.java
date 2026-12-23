@@ -3,9 +3,11 @@ package de.bund.digitalservice.ris.pdf.worker;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import de.bund.digitalservice.ris.pdf.config.PdfProperties;
 import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics;
 import de.bund.digitalservice.ris.pdf.metrics.PdfMonitoringMetrics.WorkerState;
 import de.bund.digitalservice.ris.pdf.util.TestFixtures;
@@ -13,7 +15,9 @@ import de.bund.digitalservice.ris.pdf.work.PdfWork;
 import de.bund.digitalservice.ris.pdf.work.PdfWorkQueue;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Issue;
+import java.time.Duration;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -54,6 +58,39 @@ class PdfWorkerPoolTest {
 
       verify(processor, never()).process(any());
       verify(metrics).setWorkerState(WorkerState.CLAIMING_WORK);
+    }
+  }
+
+  @Test
+  @Issue("RISDEV-13410")
+  void testStart_outOfMemoryError_workerLoopIsRestarted() {
+    var firstClaim = new AtomicBoolean(true);
+    when(queue.claimNext())
+        .thenAnswer(_ -> {
+          if (firstClaim.getAndSet(false)) {
+            throw new OutOfMemoryError("Java heap space");
+          }
+          Thread.currentThread().interrupt();
+          return Optional.empty();
+        });
+    var fixtureProperties = TestFixtures.properties();
+    var properties =
+        new PdfProperties(
+            fixtureProperties.buckets(),
+            1,
+            fixtureProperties.weasyPrint(),
+            fixtureProperties.maxRetries(),
+            fixtureProperties.retryBackoff(),
+            fixtureProperties.leaseDuration());
+    var pool = new PdfWorkerPool(queue, processor, properties, metrics);
+
+    try {
+      pool.start();
+
+      verify(metrics, timeout(Duration.ofSeconds(5).toMillis()).times(2)).workerStarted();
+      verify(metrics, timeout(Duration.ofSeconds(5).toMillis()).times(2)).workerStopped();
+    } finally {
+      pool.stop();
     }
   }
 }
