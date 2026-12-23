@@ -122,30 +122,33 @@ public class PdfWorkerPool implements SmartLifecycle {
   private void workLoop() {
     metrics.workerStarted();
     try {
-      while (running) {
-        try {
-          if (!processNext()) {
-            Thread.sleep(IDLE_WAIT);
-          }
-        } catch (InterruptedException _) {
-          Thread.currentThread().interrupt();
-          return;
-        } catch (RuntimeException e) {
-          log.atError("worker.pdf-worker-pool.loop-failed")
-              .setCauseArgument(e)
-              .log("Worker iteration failed: {}");
-          sleepQuietly();
-        }
-      }
+      while (running && runWorkerIteration()) {}
     } catch (OutOfMemoryError e) {
       log.atError("worker.pdf-worker-pool.out-of-memory")
           .addMdcArgument(LoggingKeys.NUMBER_OF_WORKERS, workerCount)
           .setCause(e)
           .log("PDF worker ran out of memory; restarting worker.");
       restartWorker();
-      return;
     } finally {
       metrics.workerStopped();
+    }
+  }
+
+  private boolean runWorkerIteration() {
+    try {
+      if (!processNext()) {
+        Thread.sleep(IDLE_WAIT);
+      }
+      return true;
+    } catch (InterruptedException _) {
+      Thread.currentThread().interrupt();
+      return false;
+    } catch (RuntimeException e) {
+      log.atError("worker.pdf-worker-pool.loop-failed")
+          .setCauseArgument(e)
+          .log("Worker iteration failed: {}");
+      sleepQuietly();
+      return true;
     }
   }
 
