@@ -122,7 +122,9 @@ public class PdfWorkerPool implements SmartLifecycle {
   private void workLoop() {
     metrics.workerStarted();
     try {
-      while (running && runWorkerIteration()) {}
+      while (running && runWorkerIteration()) {
+        // everything happens in the condition
+      }
     } catch (OutOfMemoryError e) {
       log.atError("worker.pdf-worker-pool.out-of-memory")
           .addMdcArgument(LoggingKeys.NUMBER_OF_WORKERS, workerCount)
